@@ -26,8 +26,10 @@ metric_keys = [
     "last_grad_bc_mean",
     "last_grad_ratio_mean_bc",
     "last_grad_ratio_max_bc",
+    "last_grad_ratio_max_to_mean_bc",
     "last_grad_ratio_mean_data",
     "last_grad_ratio_max_data",
+    "last_grad_ratio_max_to_mean_data",
     "last_max_abs_error"
 ]
 
