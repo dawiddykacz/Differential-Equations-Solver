@@ -23,19 +23,19 @@ MAPOWANIE = {
     "Loss Conditions": "Czesc warunkow funkcji straty vs l epok",
     "Loss_Conditions_Data": "Czesc pomiarow funkcji straty vs l epok",
     "Loss Conditions Data": "Czesc pomiarow funkcji straty vs l epok",
-    "Grad_PDE_Max_Data": "Maksymalny gradiend (czesc pomiarow) reziduum funkcji straty vs l epok",
-    "grad_pde_max_data": "Maksymalny gradiend (czesc pomiarow) reziduum funkcji straty vs l epok",
-    "Grad_PDE_Max_BC": "Maksymalny gradiend (czesc warunkow) reziduum funkcji straty vs l epok",
-    "grad_pde_max_bc": "Maksymalny gradiend (czesc warunkow) reziduum funkcji straty vs l epok",
-    "grad_pde_max (bc)": "Maksymalny gradiend (czesc warunkow) reziduum funkcji straty vs l epok",
-    "Grad PDE Max (BC)": "Maksymalny gradiend (czesc warunkow) reziduum funkcji straty vs l epok",
-    "Grad PDE Max (Data)": "Maksymalny gradiend (czesc pomiarow) reziduum funkcji straty vs l epok",
-    "Grad_BC_Mean": "Średni gradiend czesci warunkow funkcji straty vs l epok",
-    "grad_bc_mean": "Średni gradiend czesci warunkow funkcji straty vs l epok",
-    "Grad BC Mean": "Średni gradiend czesci warunkow funkcji straty vs l epok",
-    "Grad_Data_Mean": "Średni gradiend czesci pomiarow funkcji straty vs l epok",
-    "grad_data_mean": "Średni gradiend czesci pomiarow funkcji straty vs l epok",
-    "Grad Data Mean": "Średni gradiend czesci pomiarow funkcji straty vs l epok",
+    "Grad_PDE_Max_Data": "Maksymalny gradient (czesc pomiarow) reziduum funkcji straty vs l epok",
+    "grad_pde_max_data": "Maksymalny gradient (czesc pomiarow) reziduum funkcji straty vs l epok",
+    "Grad_PDE_Max_BC": "Maksymalny gradient (czesc warunkow) reziduum funkcji straty vs l epok",
+    "grad_pde_max_bc": "Maksymalny gradient (czesc warunkow) reziduum funkcji straty vs l epok",
+    "grad_pde_max (bc)": "Maksymalny gradient (czesc warunkow) reziduum funkcji straty vs l epok",
+    "Grad PDE Max (BC)": "Maksymalny gradient (czesc warunkow) reziduum funkcji straty vs l epok",
+    "Grad PDE Max (Data)": "Maksymalny gradient (czesc pomiarow) reziduum funkcji straty vs l epok",
+    "Grad_BC_Mean": "Średni gradient czesci warunkow funkcji straty vs l epok",
+    "grad_bc_mean": "Średni gradient czesci warunkow funkcji straty vs l epok",
+    "Grad BC Mean": "Średni gradient czesci warunkow funkcji straty vs l epok",
+    "Grad_Data_Mean": "Średni gradient czesci pomiarow funkcji straty vs l epok",
+    "grad_data_mean": "Średni gradient czesci pomiarow funkcji straty vs l epok",
+    "Grad Data Mean": "Średni gradient czesci pomiarow funkcji straty vs l epok",
     "Grad_Ratio_Mean_BC": "Stosunek sredniego gradientu PDE do warunkow vs l epok",
     "grad_ratio_mean_bc": "Stosunek sredniego gradientu PDE do warunkow vs l epok",
     "Grad Ratio Mean (PDE vs BC)": "Stosunek sredniego gradientu PDE do warunkow vs l epok",
@@ -482,8 +482,10 @@ def process_all_data(output_folder: str):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Przetwarzanie danych z podanej ścieżki.")
+    parser.add_argument("data_path", nargs="?", default="../plot/w", type=str, help="Ścieżka do katalogu z danymi")
 
-    args = '../plot/w'
+    args = parser.parse_args()
 
-    process_all_data(args)
+    process_all_data(args.data_path)
     print("\nGotowe!")

@@ -14,12 +14,12 @@ except ImportError:
 
 
 class ChoosePlot:
-    def __init__(self, space: Space, results, save_path: str = None, plot_data: PlotData = PlotData()):
+    def __init__(self, space: Space, results, save_path: str = None, plot_data: PlotData = None):
         if space is None:
             raise ValueError("Space cannot be None")
 
         self.__space = space
-        self.__plot_data = plot_data
+        self.__plot_data = plot_data if plot_data is not None else PlotData()
         self.__results = results
         self.__save_path = save_path
 

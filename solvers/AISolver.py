@@ -20,8 +20,8 @@ def set_learning_rate(learning_rate: float = 0.1):
 
 class AISolver:
     def __init__(self, space: Space, solution_function, loss_function: LossFunction,
-                 trainable_variables: TrainableVariables = TrainableVariables(),
-                 non_trainable_variables: TrainableVariables = TrainableVariables(), plots: bool = True,
+                 trainable_variables: TrainableVariables = None,
+                 non_trainable_variables: TrainableVariables = None, plots: bool = True,
                  calculate_as_numpy=None):
         self.__points = space.get_points_to_neural_network()
         self.__solution_function = solution_function
@@ -40,7 +40,7 @@ class AISolver:
             self.__non_trainable_variables = non_trainable_variables
 
         model_params = ModelParams(loss=self.current_loss,
-                                   trainable_variables=trainable_variables,
+                                   trainable_variables=self.__trainable_variables,
                                    optimizer=model_configuration.get_optimizer(_learning_rate))
 
         self.__neural_network = choose_model(params=model_params,
@@ -105,10 +105,10 @@ class AISolver:
             loss = self.__neural_network.train_step()
             loss_dict = loss
             current_loss = loss["loss"]
-            loss_error = tensorflow.abs((current_loss - before_loss) / before_loss + 1e-8)
+            loss_error = tensorflow.abs((current_loss - before_loss) / (before_loss + 1e-8))
             before_loss = current_loss
 
-            lambda_max = self.__neural_network.estimate_stiffness(num_iters=0).numpy()
+            lambda_max = self.__neural_network.estimate_stiffness(num_iters=3).numpy()
 
             if self.__plots:
                 y = self.__calculate_as_numpy(test_points)
@@ -134,8 +134,9 @@ class AISolver:
                     self.__trainable_plot[j].append(self.__trainable_variables.get_variables()[j].numpy())
                 for j in range(len(self.__non_trainable_plot)):
                     self.__non_trainable_plot[j].append(self.__non_trainable_variables.get_variables()[j].numpy())
-                if i % 10 == 0:
-                    self.__loss_function.recalculate_weights(loss, loss_error)
+
+            if i % 10 == 0:
+                self.__loss_function.recalculate_weights(loss, loss_error)
 
             if model_configuration.optimize_condition_weight:
                 # ==========================================

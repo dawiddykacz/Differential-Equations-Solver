@@ -14,6 +14,6 @@ RUN pip install --no-cache-dir --upgrade pip && \
 
 COPY . .
 
-RUN chmod -R 777 /app
+RUN chown -R 1007:1007 /app
 
 CMD ["python", "Main.py"]

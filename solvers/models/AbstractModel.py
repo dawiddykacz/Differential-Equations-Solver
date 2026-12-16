@@ -36,16 +36,16 @@ class AbstractModel(tensorflow.keras.Model):
 
         variables_to_train = self.trainable_variables + self._custom_trainable_variables.get_variables()
         grads = tape.gradient(current_loss, variables_to_train)
-        self.optimizer.apply_gradients(zip(grads, variables_to_train))
 
         layers = list(self.dense_list.layers) + [self.out_dense]
-
         kernels = [layer.kernel for layer in layers if hasattr(layer, 'kernel')]
 
         grads_data = tape.gradient(conditions_data, kernels)
         grads_pde = tape.gradient(loss_pde, kernels)
         grads_bc = tape.gradient(conditions, kernels)
         del tape
+
+        self.optimizer.apply_gradients(zip(grads, variables_to_train))
 
         return calculate_grads(current_loss=current_loss,
                                loss_pde=loss_pde,

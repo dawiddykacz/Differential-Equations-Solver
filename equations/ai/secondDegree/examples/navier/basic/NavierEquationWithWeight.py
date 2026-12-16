@@ -1,7 +1,7 @@
 import math
 
 from equations.ai.secondDegree.examples.WangHelper import calculate_wang
-from equations.ai.secondDegree.examples.second.AbstractExampleSecond2Equation import *
+from equations.ai.secondDegree.examples.navier.AbstractNavierEquation import *
 
 
 def choose_loss(is_calculating_wang_grads: bool):
@@ -10,7 +10,7 @@ def choose_loss(is_calculating_wang_grads: bool):
     return LossSimple
 
 
-class NavierEquationLossWithWeight(AbstractExampleSecond2Equation):
+class NavierEquationLossWithWeight(AbstractNavierEquation):
     def __init__(self, space: Space, alpha: float, weight_pde: float = 1,
                  weight_conditions: float = 1, epsilon: float = 1e-8, is_calculating_wang_grads: bool = False):
         non_trainable_variables = TrainableVariables([1], trainable=False)

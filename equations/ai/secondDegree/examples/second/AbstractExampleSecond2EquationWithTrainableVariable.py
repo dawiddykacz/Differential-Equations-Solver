@@ -32,9 +32,5 @@ class LossWithTrainableVariable(Loss):
     @tensorflow.function
     def _condition_data(self, function, *x):
         predictions = function(self._bc_x, self._bc_y)
-
         exact = exact_solution(self._bc_x, self._bc_y)
-
-        errors = tensorflow.square(predictions - exact + self._w)
-
-        return tensorflow.reduce_sum(errors)
+        return predictions - exact + self._w

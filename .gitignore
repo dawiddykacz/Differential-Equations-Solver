@@ -6,3 +6,5 @@
 /tests/save
 /tests/pinn_tuning
 .idea
+__pycache__/
+*.py[cod]
