@@ -135,8 +135,8 @@ class TaskService:
                 grad_pde_mean_bc_array[i] = 0
         grad_pde_mean_data_array = copy.deepcopy(equations[0].get_solution_function().get_grad_pde_mean_data_array())
         if grad_pde_mean_data_array is not None:
-            for i in range(len(grad_pde_mean_bc_array)):
-                grad_pde_mean_bc_array[i] = 0
+            for i in range(len(grad_pde_mean_data_array)):
+                grad_pde_mean_data_array[i] = 0
 
         grad_data_mean_array = copy.deepcopy(equations[0].get_solution_function().get_grad_data_mean_array())
         if grad_data_mean_array is not None:
@@ -436,6 +436,82 @@ class TaskService:
                               x=numpy.linspace(1, epoch, epoch),
                               y=grad_bc_mean_array)
 
+        grad_ratio_mean_bc_array = None
+        if (grad_pde_mean_bc_array is not None and len(grad_pde_mean_bc_array) > 0
+                and grad_bc_mean_array is not None and len(grad_bc_mean_array) > 0):
+            grad_ratio_mean_bc_array = self.__safe_ratio(grad_pde_mean_bc_array, grad_bc_mean_array)
+            space = Space([numpy.linspace(1, epoch, epoch)])
+            choose_plot = ChoosePlot(space, grad_ratio_mean_bc_array,
+                                     self.__get_plot_path(task.get_task_name(), "Grad_Ratio_Mean_BC"),
+                                     PlotData("Grad Ratio Mean (PDE vs BC)", ["epoch", "grad_ratio_mean_bc"]))
+            choose_plot.choose().plot()
+
+            self.plot_convergence_intervals(loss_array=grad_ratio_mean_bc_array, task=task,
+                                            plot_title="Grad Ratio Mean (PDE vs BC)",
+                                            epoch=epoch,
+                                            value_name="grad_ratio_mean_bc")
+            self.save_to_data(data=save_data,
+                              title="grad_ratio_mean_bc",
+                              x=numpy.linspace(1, epoch, epoch),
+                              y=grad_ratio_mean_bc_array)
+
+        grad_ratio_max_bc_array = None
+        if (grad_pde_max_bc_array is not None and len(grad_pde_max_bc_array) > 0
+                and grad_bc_max_array is not None and len(grad_bc_max_array) > 0):
+            grad_ratio_max_bc_array = self.__safe_ratio(grad_pde_max_bc_array, grad_bc_max_array)
+            space = Space([numpy.linspace(1, epoch, epoch)])
+            choose_plot = ChoosePlot(space, grad_ratio_max_bc_array,
+                                     self.__get_plot_path(task.get_task_name(), "Grad_Ratio_Max_BC"),
+                                     PlotData("Grad Ratio Max (PDE vs BC)", ["epoch", "grad_ratio_max_bc"]))
+            choose_plot.choose().plot()
+
+            self.plot_convergence_intervals(loss_array=grad_ratio_max_bc_array, task=task,
+                                            plot_title="Grad Ratio Max (PDE vs BC)",
+                                            epoch=epoch,
+                                            value_name="grad_ratio_max_bc")
+            self.save_to_data(data=save_data,
+                              title="grad_ratio_max_bc",
+                              x=numpy.linspace(1, epoch, epoch),
+                              y=grad_ratio_max_bc_array)
+
+        grad_ratio_mean_data_array = None
+        if (grad_pde_mean_data_array is not None and len(grad_pde_mean_data_array) > 0
+                and grad_data_mean_array is not None and len(grad_data_mean_array) > 0):
+            grad_ratio_mean_data_array = self.__safe_ratio(grad_pde_mean_data_array, grad_data_mean_array)
+            space = Space([numpy.linspace(1, epoch, epoch)])
+            choose_plot = ChoosePlot(space, grad_ratio_mean_data_array,
+                                     self.__get_plot_path(task.get_task_name(), "Grad_Ratio_Mean_Data"),
+                                     PlotData("Grad Ratio Mean (PDE vs Data)", ["epoch", "grad_ratio_mean_data"]))
+            choose_plot.choose().plot()
+
+            self.plot_convergence_intervals(loss_array=grad_ratio_mean_data_array, task=task,
+                                            plot_title="Grad Ratio Mean (PDE vs Data)",
+                                            epoch=epoch,
+                                            value_name="grad_ratio_mean_data")
+            self.save_to_data(data=save_data,
+                              title="grad_ratio_mean_data",
+                              x=numpy.linspace(1, epoch, epoch),
+                              y=grad_ratio_mean_data_array)
+
+        grad_ratio_max_data_array = None
+        if (grad_pde_max_data_array is not None and len(grad_pde_max_data_array) > 0
+                and grad_data_max_array is not None and len(grad_data_max_array) > 0):
+            grad_ratio_max_data_array = self.__safe_ratio(grad_pde_max_data_array, grad_data_max_array)
+            space = Space([numpy.linspace(1, epoch, epoch)])
+            choose_plot = ChoosePlot(space, grad_ratio_max_data_array,
+                                     self.__get_plot_path(task.get_task_name(), "Grad_Ratio_Max_Data"),
+                                     PlotData("Grad Ratio Max (PDE vs Data)", ["epoch", "grad_ratio_max_data"]))
+            choose_plot.choose().plot()
+
+            self.plot_convergence_intervals(loss_array=grad_ratio_max_data_array, task=task,
+                                            plot_title="Grad Ratio Max (PDE vs Data)",
+                                            epoch=epoch,
+                                            value_name="grad_ratio_max_data")
+            self.save_to_data(data=save_data,
+                              title="grad_ratio_max_data",
+                              x=numpy.linspace(1, epoch, epoch),
+                              y=grad_ratio_max_data_array)
+
         train_var_data = self.__handle_variables_plot(variables_array=variables_array,
                                                       task=task,
                                                       equations_amount=equations_amount,
@@ -480,7 +556,7 @@ class TaskService:
         if grad_pde_max_bc_array is not None and len(grad_pde_max_bc_array) > 0:
             train_var_data['last_grad_pde_max_bc'] = grad_pde_max_bc_array[len(grad_pde_max_bc_array) - 1]
         if grad_pde_max_data_array is not None and len(grad_pde_max_data_array) > 0:
-            train_var_data['last_grad_pde_max'] = grad_pde_max_data_array[len(grad_pde_max_data_array) - 1]
+            train_var_data['last_grad_pde_max_data'] = grad_pde_max_data_array[len(grad_pde_max_data_array) - 1]
 
         if grad_bc_max_array is not None and len(grad_bc_max_array) > 0:
             train_var_data['last_grad_bc_max'] = grad_bc_max_array[len(grad_bc_max_array) - 1]
@@ -489,15 +565,29 @@ class TaskService:
             train_var_data['last_grad_data_max'] = grad_data_max_array[len(grad_data_max_array) - 1]
 
         if grad_pde_mean_bc_array is not None and len(grad_pde_mean_bc_array) > 0:
-            train_var_data['last_grad_pde_mean'] = grad_pde_mean_bc_array[len(grad_pde_mean_bc_array) - 1]
+            train_var_data['last_grad_pde_mean_bc'] = grad_pde_mean_bc_array[len(grad_pde_mean_bc_array) - 1]
         if grad_pde_mean_data_array is not None and len(grad_pde_mean_data_array) > 0:
-            train_var_data['last_grad_pde_mean'] = grad_pde_mean_data_array[len(grad_pde_mean_data_array) - 1]
+            train_var_data['last_grad_pde_mean_data'] = grad_pde_mean_data_array[len(grad_pde_mean_data_array) - 1]
 
         if grad_data_mean_array is not None and len(grad_data_mean_array) > 0:
             train_var_data['last_grad_data_mean'] = grad_data_mean_array[len(grad_data_mean_array) - 1]
 
         if grad_bc_mean_array is not None and len(grad_bc_mean_array) > 0:
             train_var_data['last_grad_bc_mean'] = grad_bc_mean_array[len(grad_bc_mean_array) - 1]
+
+        if grad_ratio_mean_bc_array is not None and len(grad_ratio_mean_bc_array) > 0:
+            train_var_data['last_grad_ratio_mean_bc'] = grad_ratio_mean_bc_array[len(grad_ratio_mean_bc_array) - 1]
+
+        if grad_ratio_max_bc_array is not None and len(grad_ratio_max_bc_array) > 0:
+            train_var_data['last_grad_ratio_max_bc'] = grad_ratio_max_bc_array[len(grad_ratio_max_bc_array) - 1]
+
+        if grad_ratio_mean_data_array is not None and len(grad_ratio_mean_data_array) > 0:
+            train_var_data['last_grad_ratio_mean_data'] = grad_ratio_mean_data_array[
+                len(grad_ratio_mean_data_array) - 1]
+
+        if grad_ratio_max_data_array is not None and len(grad_ratio_max_data_array) > 0:
+            train_var_data['last_grad_ratio_max_data'] = grad_ratio_max_data_array[
+                len(grad_ratio_max_data_array) - 1]
         converted_data = {}
 
         exact_solution = equations[0].get_exact_solution()
@@ -661,6 +751,17 @@ class TaskService:
                                                     epoch=epoch, value_name="value")
                     data[f'variable_{i}_last_abs_error'] = ev[len(ev) - 1]
         return data
+
+    @staticmethod
+    def __safe_ratio(numerator, denominator):
+        numerator = numpy.asarray(numerator, dtype=numpy.float64)
+        denominator = numpy.asarray(denominator, dtype=numpy.float64)
+        return numpy.divide(
+            numerator,
+            denominator,
+            out=numpy.zeros_like(numerator, dtype=numpy.float64),
+            where=denominator != 0
+        )
 
     def get_error_messages(self):
         return self.__error_messages

@@ -72,12 +72,6 @@ class LossSimple(Loss):
     def _pde_weight(self):
         return self.weight_pde
 
-    def _pde_grad_weight(self):
-        return self.weight_pde
-
-    def _condition_grad_weight(self):
-        return self.weight_conditions * self.__non_trainable_variables.get_variables()[0]
-
     def recalculate_weights(self, grads_dict, loss_error):
         max_grad_pde_bc = grads_dict['grad_pde_max_bc']
         mean_grad_bc = grads_dict['grad_bc_mean']
@@ -107,4 +101,4 @@ class LossSimpleWithWeightGrads(LossSimple):
         return self.weight_pde
 
     def _condition_grad_weight(self):
-        return self.weight_conditions
+        return super()._condition_grad_weight() * self.weight_conditions

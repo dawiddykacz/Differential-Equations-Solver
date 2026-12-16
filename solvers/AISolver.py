@@ -108,7 +108,7 @@ class AISolver:
             loss_error = tensorflow.abs((current_loss - before_loss) / before_loss + 1e-8)
             before_loss = current_loss
 
-            lambda_max = self.__neural_network.estimate_stiffness(num_iters=3).numpy()
+            lambda_max = self.__neural_network.estimate_stiffness(num_iters=0).numpy()
 
             if self.__plots:
                 y = self.__calculate_as_numpy(test_points)
@@ -161,12 +161,12 @@ class AISolver:
                     self.diagnostics_lambda_max.append(lambda_max)
 
                     # 2. Analiza imbalansu gradientów
-                    grad_pde = loss_dict.get('grad_pde_max', 0.0)
                     grad_bc = loss_dict.get('grad_bc_mean', 0)
                     grad_data = loss_dict.get('grad_data_mean', 1e-8)
-                    if isinstance(grad_pde, tensorflow.Tensor): grad_pde = grad_pde.numpy()
 
                     if grad_bc != 0:
+                        grad_pde = loss_dict.get('grad_pde_max_bc', 0.0)
+                        if isinstance(grad_pde, tensorflow.Tensor): grad_pde = grad_pde.numpy()
                         if isinstance(grad_bc, tensorflow.Tensor): grad_bc = grad_bc.numpy()
 
                         grad_ratio = grad_pde / (grad_bc + 1e-8)
@@ -175,13 +175,15 @@ class AISolver:
                         print(
                             f"Epoka {i:05d} | Loss: {current_loss:.4e} | Grad Ratio (PDE/BC): {grad_ratio:.2f} | Sztywność (lambda_max): {lambda_max:.2f}")
                     else:
+                        grad_pde = loss_dict.get('grad_pde_max_data', 0.0)
+                        if isinstance(grad_pde, tensorflow.Tensor): grad_pde = grad_pde.numpy()
                         if isinstance(grad_data, tensorflow.Tensor): grad_data = grad_data.numpy()
 
                         grad_ratio = grad_pde / (grad_data + 1e-8)
                         self.diagnostics_grad_ratio.append(grad_ratio)
 
                         print(
-                            f"Epoka {i:05d} | Loss: {current_loss:.4e} | Grad Ratio (PDE/BC): {grad_ratio:.2f} | Sztywność (lambda_max): {lambda_max:.2f}")
+                            f"Epoka {i:05d} | Loss: {current_loss:.4e} | Grad Ratio (PDE/Data): {grad_ratio:.2f} | Sztywność (lambda_max): {lambda_max:.2f}")
 
                     # 3. INTERWENCJA SYSTEMU (Aplikacja "Znieczulenia")
                     if lambda_max > stiffness_threshold or grad_ratio > 10000.0:

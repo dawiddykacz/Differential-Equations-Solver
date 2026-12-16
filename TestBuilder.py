@@ -11,18 +11,21 @@ def test_0(task_repository):
     range_weight = 10 ** 4
     alpha = 0.1
 
-    task_repository.add_task(
-        ExampleFirst2ProblemLossWithWeightTask(alpha=alpha,
-                                               weight_pde=1,
-                                               weight_conditions=1,
-                                               is_calculating_wang_grads=False,
-                                               eps=1e-8))
-    task_repository.add_task(
-        ExampleSecond2ProblemLossWithWeightTask(alpha=alpha,
-                                                weight_pde=1,
-                                                weight_conditions=1,
-                                                is_calculating_wang_grads=False,
-                                                eps=1e-8))
+    task_repository.add_task(ExampleFirst2ProblemLossTask(weight_pde=1,
+                                                          weight_conditions=1))
+    task_repository.add_task(ExampleSecond2ProblemLossTask(weight_pde=1,
+                                                           weight_conditions=1))
+    for is_calculating_wang_grads in [False]:
+        task_repository.add_task(
+            ExampleFirst2ProblemLossWithWeightTask(alpha=alpha,
+                                                   weight_pde=1,
+                                                   weight_conditions=1,
+                                                   is_calculating_wang_grads=is_calculating_wang_grads))
+        task_repository.add_task(
+            ExampleSecond2ProblemLossWithWeightTask(alpha=alpha,
+                                                    weight_pde=1,
+                                                    weight_conditions=1,
+                                                    is_calculating_wang_grads=is_calculating_wang_grads))
 
 def test_1(task_repository):
     d_min = 0.0001
