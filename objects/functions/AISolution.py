@@ -6,8 +6,8 @@ from objects.TrainableVariables import TrainableVariables
 
 
 class AISolution(Function):
-    def __init__(self, space: Space, loss_function: LossFunction, trainable_variables: TrainableVariables
-    = TrainableVariables(), non_trainable_variables: TrainableVariables = TrainableVariables(),
+    def __init__(self, space: Space, loss_function: LossFunction, trainable_variables: TrainableVariables = None,
+                 non_trainable_variables: TrainableVariables = None,
                  exact_trainable_variables=None):
         self._ai_solver = AISolver(space, self.calculate, loss_function, trainable_variables,
                                    non_trainable_variables=non_trainable_variables,

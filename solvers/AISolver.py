@@ -20,8 +20,8 @@ def set_learning_rate(learning_rate: float = 0.1):
 
 class AISolver:
     def __init__(self, space: Space, solution_function, loss_function: LossFunction,
-                 trainable_variables: TrainableVariables = TrainableVariables(),
-                 non_trainable_variables: TrainableVariables = TrainableVariables(), plots: bool = True,
+                 trainable_variables: TrainableVariables = None,
+                 non_trainable_variables: TrainableVariables = None, plots: bool = True,
                  calculate_as_numpy=None):
         self.__points = space.get_points_to_neural_network()
         self.__solution_function = solution_function
@@ -40,7 +40,7 @@ class AISolver:
             self.__non_trainable_variables = non_trainable_variables
 
         model_params = ModelParams(loss=self.current_loss,
-                                   trainable_variables=trainable_variables,
+                                   trainable_variables=self.__trainable_variables,
                                    optimizer=model_configuration.get_optimizer(_learning_rate))
 
         self.__neural_network = choose_model(params=model_params,
@@ -105,7 +105,7 @@ class AISolver:
             loss = self.__neural_network.train_step()
             loss_dict = loss
             current_loss = loss["loss"]
-            loss_error = tensorflow.abs((current_loss - before_loss) / before_loss + 1e-8)
+            loss_error = tensorflow.abs((current_loss - before_loss) / (before_loss + 1e-8))
             before_loss = current_loss
 
             lambda_max = self.__neural_network.estimate_stiffness(num_iters=3).numpy()
@@ -134,8 +134,9 @@ class AISolver:
                     self.__trainable_plot[j].append(self.__trainable_variables.get_variables()[j].numpy())
                 for j in range(len(self.__non_trainable_plot)):
                     self.__non_trainable_plot[j].append(self.__non_trainable_variables.get_variables()[j].numpy())
-                if i % 10 == 0:
-                    self.__loss_function.recalculate_weights(loss, loss_error)
+
+            if i % 10 == 0:
+                self.__loss_function.recalculate_weights(loss, loss_error)
 
             if model_configuration.optimize_condition_weight:
                 # ==========================================
@@ -161,12 +162,12 @@ class AISolver:
                     self.diagnostics_lambda_max.append(lambda_max)
 
                     # 2. Analiza imbalansu gradientów
-                    grad_pde = loss_dict.get('grad_pde_max', 0.0)
                     grad_bc = loss_dict.get('grad_bc_mean', 0)
                     grad_data = loss_dict.get('grad_data_mean', 1e-8)
-                    if isinstance(grad_pde, tensorflow.Tensor): grad_pde = grad_pde.numpy()
 
                     if grad_bc != 0:
+                        grad_pde = loss_dict.get('grad_pde_max_bc', 0.0)
+                        if isinstance(grad_pde, tensorflow.Tensor): grad_pde = grad_pde.numpy()
                         if isinstance(grad_bc, tensorflow.Tensor): grad_bc = grad_bc.numpy()
 
                         grad_ratio = grad_pde / (grad_bc + 1e-8)
@@ -175,13 +176,15 @@ class AISolver:
                         print(
                             f"Epoka {i:05d} | Loss: {current_loss:.4e} | Grad Ratio (PDE/BC): {grad_ratio:.2f} | Sztywność (lambda_max): {lambda_max:.2f}")
                     else:
+                        grad_pde = loss_dict.get('grad_pde_max_data', 0.0)
+                        if isinstance(grad_pde, tensorflow.Tensor): grad_pde = grad_pde.numpy()
                         if isinstance(grad_data, tensorflow.Tensor): grad_data = grad_data.numpy()
 
                         grad_ratio = grad_pde / (grad_data + 1e-8)
                         self.diagnostics_grad_ratio.append(grad_ratio)
 
                         print(
-                            f"Epoka {i:05d} | Loss: {current_loss:.4e} | Grad Ratio (PDE/BC): {grad_ratio:.2f} | Sztywność (lambda_max): {lambda_max:.2f}")
+                            f"Epoka {i:05d} | Loss: {current_loss:.4e} | Grad Ratio (PDE/Data): {grad_ratio:.2f} | Sztywność (lambda_max): {lambda_max:.2f}")
 
                     # 3. INTERWENCJA SYSTEMU (Aplikacja "Znieczulenia")
                     if lambda_max > stiffness_threshold or grad_ratio > 10000.0:

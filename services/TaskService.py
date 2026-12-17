@@ -22,7 +22,7 @@ _equations_amount = 1
 def set_equations_amount(equations_amount: int):
     global _equations_amount
     if equations_amount <= 0:
-        raise "equations_amount must be greater than zero"
+        raise ValueError("equations_amount must be greater than zero")
     _equations_amount = equations_amount
 
 
@@ -47,6 +47,36 @@ class TaskService:
         ai_solution = equation.get_solution_function()
         ai_solution.solve(epoch, test_space)
 
+    @staticmethod
+    def __zero_array_like(arr):
+        if arr is None:
+            return None
+        return numpy.zeros_like(arr, dtype=numpy.float64)
+
+    def __plot_and_save_series(self, array, equations_amount: int, epoch: int, task: TaskData,
+                               save_data: dict, file_name: str, plot_title: str,
+                               value_name: str, save_key: str,
+                               interval_title: str = None):
+        if array is None or len(array) == 0:
+            return None
+        array = array / equations_amount
+        x = numpy.linspace(1, epoch, epoch)
+        space = Space([x])
+        choose_plot = ChoosePlot(space, array,
+                                 self.__get_plot_path(task.get_task_name(), file_name),
+                                 PlotData(plot_title, ["epoch", value_name]))
+        choose_plot.choose().plot()
+
+        self.plot_convergence_intervals(
+            loss_array=array,
+            task=task,
+            plot_title=interval_title if interval_title is not None else plot_title,
+            epoch=epoch,
+            value_name=value_name
+        )
+        self.save_to_data(data=save_data, title=save_key, x=x, y=array)
+        return array[-1]
+
     def __run_task(self, task: TaskData, epoch: int, multiply_space: int):
         save_data = dict()
 
@@ -66,375 +96,167 @@ class TaskService:
             equations.append(eq)
             self.run_solution(eq, epoch, test_space)
 
-        y = copy.deepcopy(equations[0].get_solution_function().calculate_as_numpy(test_space)) * 0
-        abs_error = copy.deepcopy(equations[0].get_solution_function().calculate_as_numpy(test_space)) * 0
+        first_sol = equations[0].get_solution_function()
+        base_grid = numpy.zeros_like(first_sol.calculate_as_numpy(test_space), dtype=numpy.float64)
+        y = base_grid.copy()
+        abs_error = base_grid.copy()
+        percent_error = base_grid.copy()
         max_error = 0
         avg_error = 0
         min_error = 0
-        percent_error = copy.deepcopy(equations[0].get_solution_function().calculate_as_numpy(test_space)) * 0
 
-        variables_array = copy.deepcopy(equations[0].get_solution_function().get_trainable_variables_array())
-        for i in range(len(variables_array)):
-            for j in range(len(variables_array[i])):
-                variables_array[i][j] = 0
+        first_trainable = first_sol.get_trainable_variables_array()
+        variables_array = (
+            [[0.0 for _ in var_series] for var_series in first_trainable]
+            if first_trainable is not None else None
+        )
+        first_non_trainable = first_sol.get_non_trainable_variables_array()
+        non_trainable_variables_array = (
+            [[0.0 for _ in var_series] for var_series in first_non_trainable]
+            if first_non_trainable is not None else None
+        )
 
-        non_trainable_variables_array = copy.deepcopy(
-            equations[0].get_solution_function().get_non_trainable_variables_array())
-        for i in range(len(non_trainable_variables_array)):
-            for j in range(len(non_trainable_variables_array[i])):
-                non_trainable_variables_array[i][j] = 0
+        series_getters = {
+            'loss': lambda s: s.get_loss_array(),
+            'network_stiffness': lambda s: s.get_network_stiffness_array(),
+            'loss_pde': lambda s: s.get_loss_pde_array(),
+            'loss_conditions': lambda s: s.get_loss_conditions_array(),
+            'loss_conditions_data': lambda s: s.get_loss_conditions_data_array(),
+            'grad_pde_max_bc': lambda s: s.get_grad_pde_max_bc_array(),
+            'grad_pde_max_data': lambda s: s.get_grad_pde_max_data_array(),
+            'grad_bc_max': lambda s: s.get_grad_bc_max_array(),
+            'grad_data_max': lambda s: s.get_grad_data_max_array(),
+            'grad_pde_mean_bc': lambda s: s.get_grad_pde_mean_bc_array(),
+            'grad_pde_mean_data': lambda s: s.get_grad_pde_mean_data_array(),
+            'grad_data_mean': lambda s: s.get_grad_data_mean_array(),
+            'grad_bc_mean': lambda s: s.get_grad_bc_mean_array(),
+        }
+        series_arrays = {
+            key: self.__zero_array_like(getter(first_sol))
+            for key, getter in series_getters.items()
+        }
 
-        loss_array = copy.deepcopy(equations[0].get_solution_function().get_loss_array())
-        if loss_array is not None:
-            for i in range(len(loss_array)):
-                loss_array[i] = 0
+        ratio_specs = {
+            'grad_ratio_mean_bc': ('grad_pde_mean_bc', 'grad_bc_mean'),
+            'grad_ratio_max_bc': ('grad_pde_max_bc', 'grad_bc_max'),
+            'grad_ratio_max_to_mean_bc': ('grad_pde_max_bc', 'grad_bc_mean'),
+            'grad_ratio_mean_data': ('grad_pde_mean_data', 'grad_data_mean'),
+            'grad_ratio_max_data': ('grad_pde_max_data', 'grad_data_max'),
+            'grad_ratio_max_to_mean_data': ('grad_pde_max_data', 'grad_data_mean'),
+        }
+        for ratio_key, (num_key, den_key) in ratio_specs.items():
+            series_arrays[ratio_key] = (
+                numpy.zeros_like(series_arrays[num_key], dtype=numpy.float64)
+                if series_arrays[num_key] is not None and series_arrays[den_key] is not None
+                else None
+            )
 
-        network_stiffness_array = copy.deepcopy(equations[0].get_solution_function().get_network_stiffness_array())
-        if network_stiffness_array is not None:
-            for i in range(len(network_stiffness_array)):
-                network_stiffness_array[i] = 0
-
-        loss_pde_array = copy.deepcopy(equations[0].get_solution_function().get_loss_pde_array())
-        if loss_pde_array is not None:
-            for i in range(len(loss_pde_array)):
-                loss_pde_array[i] = 0
-
-        loss_conditions_array = copy.deepcopy(equations[0].get_solution_function().get_loss_conditions_array())
-        if loss_conditions_array is not None:
-            for i in range(len(loss_conditions_array)):
-                loss_conditions_array[i] = 0
-
-        loss_conditions_data_array = copy.deepcopy(
-            equations[0].get_solution_function().get_loss_conditions_data_array())
-        if loss_conditions_data_array is not None:
-            for i in range(len(loss_conditions_data_array)):
-                loss_conditions_data_array[i] = 0
-
-        grad_pde_max_bc_array = copy.deepcopy(equations[0].get_solution_function().get_grad_pde_max_bc_array())
-        if grad_pde_max_bc_array is not None:
-            for i in range(len(grad_pde_max_bc_array)):
-                grad_pde_max_bc_array[i] = 0
-        grad_pde_max_data_array = copy.deepcopy(equations[0].get_solution_function().get_grad_pde_max_data_array())
-        if grad_pde_max_data_array is not None:
-            for i in range(len(grad_pde_max_data_array)):
-                grad_pde_max_data_array[i] = 0
-
-        grad_bc_max_array = copy.deepcopy(equations[0].get_solution_function().get_grad_bc_max_array())
-        if grad_bc_max_array is not None:
-            for i in range(len(grad_bc_max_array)):
-                grad_bc_max_array[i] = 0
-
-        grad_data_max_array = copy.deepcopy(equations[0].get_solution_function().get_grad_data_max_array())
-        if grad_data_max_array is not None:
-            for i in range(len(grad_data_max_array)):
-                grad_data_max_array[i] = 0
-
-        grad_pde_mean_bc_array = copy.deepcopy(equations[0].get_solution_function().get_grad_pde_mean_bc_array())
-        if grad_pde_mean_bc_array is not None:
-            for i in range(len(grad_pde_mean_bc_array)):
-                grad_pde_mean_bc_array[i] = 0
-        grad_pde_mean_data_array = copy.deepcopy(equations[0].get_solution_function().get_grad_pde_mean_data_array())
-        if grad_pde_mean_data_array is not None:
-            for i in range(len(grad_pde_mean_bc_array)):
-                grad_pde_mean_bc_array[i] = 0
-
-        grad_data_mean_array = copy.deepcopy(equations[0].get_solution_function().get_grad_data_mean_array())
-        if grad_data_mean_array is not None:
-            for i in range(len(grad_data_mean_array)):
-                grad_data_mean_array[i] = 0
-
-        grad_bc_mean_array = copy.deepcopy(equations[0].get_solution_function().get_grad_bc_mean_array())
-        if grad_bc_mean_array is not None:
-            for i in range(len(grad_bc_mean_array)):
-                grad_bc_mean_array[i] = 0
-
-        mean_square_error = copy.deepcopy(equations[0].get_solution_function().get_loss_array())
-        for i in range(len(mean_square_error)):
-            mean_square_error[i] = 0
+        mean_square_error = self.__zero_array_like(first_sol.get_loss_array())
+        exact_solution = equations[0].get_exact_solution()
+        exact_y = exact_solution.calculate_as_numpy(test_space) if exact_solution is not None else None
 
         for eq in equations:
-            y += eq.get_solution_function().calculate_as_numpy(test_space)
+            eq_sol = eq.get_solution_function()
+            y += eq_sol.calculate_as_numpy(test_space)
 
             if variables_array is not None:
-                variables_array_temp = copy.deepcopy(eq.get_solution_function().get_trainable_variables_array())
+                variables_array_temp = eq_sol.get_trainable_variables_array()
                 for i in range(len(variables_array)):
                     for j in range(len(variables_array[i])):
                         variables_array[i][j] += variables_array_temp[i][j]
+
             if non_trainable_variables_array is not None:
-                variables_array_temp = copy.deepcopy(eq.get_solution_function().get_non_trainable_variables_array())
+                non_trainable_temp = eq_sol.get_non_trainable_variables_array()
                 for i in range(len(non_trainable_variables_array)):
                     for j in range(len(non_trainable_variables_array[i])):
-                        non_trainable_variables_array[i][j] += variables_array_temp[i][j]
+                        non_trainable_variables_array[i][j] += non_trainable_temp[i][j]
 
-            if loss_array is not None:
-                loss_array += copy.deepcopy(eq.get_solution_function().get_loss_array())
+            eq_series = {key: getter(eq_sol) for key, getter in series_getters.items()}
+            for key, arr in eq_series.items():
+                if series_arrays[key] is not None and arr is not None:
+                    series_arrays[key] += arr
 
-            if network_stiffness_array is not None:
-                network_stiffness_array += copy.deepcopy(eq.get_solution_function().get_network_stiffness_array())
+            for ratio_key, (num_key, den_key) in ratio_specs.items():
+                if series_arrays[ratio_key] is not None:
+                    series_arrays[ratio_key] += self.__safe_ratio(eq_series[num_key], eq_series[den_key])
 
-            if loss_pde_array is not None:
-                loss_pde_array += copy.deepcopy(eq.get_solution_function().get_loss_pde_array())
-
-            if loss_conditions_array is not None:
-                loss_conditions_array += copy.deepcopy(eq.get_solution_function().get_loss_conditions_array())
-
-            if loss_conditions_data_array is not None:
-                loss_conditions_data_array += copy.deepcopy(eq.get_solution_function().get_loss_conditions_data_array())
-
-            if grad_pde_max_bc_array is not None:
-                grad_pde_max_bc_array += copy.deepcopy(eq.get_solution_function().get_grad_pde_max_bc_array())
-            if grad_pde_max_data_array is not None:
-                grad_pde_max_data_array += copy.deepcopy(eq.get_solution_function().get_grad_pde_max_data_array())
-
-            if grad_bc_max_array is not None:
-                grad_bc_max_array += copy.deepcopy(eq.get_solution_function().get_grad_bc_max_array())
-
-            if grad_data_max_array is not None:
-                grad_data_max_array += copy.deepcopy(eq.get_solution_function().get_grad_data_max_array())
-
-            if grad_pde_mean_bc_array is not None:
-                grad_pde_mean_bc_array += copy.deepcopy(eq.get_solution_function().get_grad_pde_mean_bc_array())
-            if grad_pde_mean_data_array is not None:
-                grad_pde_mean_data_array += copy.deepcopy(eq.get_solution_function().get_grad_pde_mean_data_array())
-
-            if grad_data_mean_array is not None:
-                grad_data_mean_array += copy.deepcopy(eq.get_solution_function().get_grad_data_mean_array())
-
-            if grad_bc_mean_array is not None:
-                grad_bc_mean_array += copy.deepcopy(eq.get_solution_function().get_grad_bc_mean_array())
-
-            exact_solution = equations[0].get_exact_solution()
-            if exact_solution is not None:
-                y_array = copy.deepcopy(equations[0].get_solution_function().get_y_by_epoch())
+            if exact_y is not None and mean_square_error is not None:
+                y_array = eq_sol.get_y_by_epoch()
                 for i in range(len(y_array)):
-                    ya = y_array[i]
-                    exact_y = exact_solution.calculate_as_numpy(test_space)
-                    y_final = ya - exact_y
-
-                    mean_err = tensorflow.reduce_mean(y_final ** 2)
-                    mean_square_error[i] = mean_square_error[i] + mean_err
+                    y_final = y_array[i] - exact_y
+                    mean_square_error[i] += float(numpy.mean(y_final ** 2))
 
         y /= equations_amount
-        mean_square_error /= equations_amount
-        space = Space([numpy.linspace(1, epoch, epoch)])
-        choose_plot = ChoosePlot(space, mean_square_error,
-                                 self.__get_plot_path(task.get_task_name(), f"Mean square error"),
-                                 PlotData(f"Mean square error {plot_title}", ["epoch", "Mean square error"]))
-        choose_plot.choose().plot()
-        self.save_to_data(data=save_data,
-                          title="Mean square error",
-                          x=numpy.linspace(1, epoch, epoch),
-                          y=mean_square_error)
+        last_metrics = {}
 
-        self.plot_convergence_intervals(loss_array=mean_square_error, task=task, plot_title="Mean square error",
-                                        epoch=epoch, value_name="Mean square error")
+        mse_last = self.__plot_and_save_series(
+            array=mean_square_error,
+            equations_amount=equations_amount,
+            epoch=epoch,
+            task=task,
+            save_data=save_data,
+            file_name="Mean square error",
+            plot_title=f"Mean square error {plot_title}",
+            interval_title="Mean square error",
+            value_name="Mean square error",
+            save_key="Mean square error",
+        )
+        if mse_last is not None:
+            last_metrics['last_mean_square_error'] = mse_last
 
-        if loss_array is not None and len(loss_array) > 0:
-            loss_array /= equations_amount
-            space = Space([numpy.linspace(1, epoch, epoch)])
-            choose_plot = ChoosePlot(space, loss_array,
-                                     self.__get_plot_path(task.get_task_name(), "Convergence"),
-                                     PlotData("Convergence", ["epoch", "loss"]))
-            choose_plot.choose().plot()
+        series_plot_specs = [
+            ('loss', "Convergence", "Convergence", None, "loss", "Convergence", 'last_loss'),
+            ('network_stiffness', "Network_Stiffness", "Network Stiffness", None, "stiffness", "Network Stiffness",
+             'last_network_stiffness'),
+            ('loss_pde', "Loss_PDE", "Loss PDE", None, "loss_pde", "loss_pde", 'last_loss_pde'),
+            ('loss_conditions', "Loss_Conditions", "Loss Conditions", None, "loss_conditions", "loss_bc",
+             'last_loss_conditions'),
+            ('loss_conditions_data', "Loss_Conditions_Data", "Loss Conditions Data", None, "loss_conditions_data",
+             "loss_data", 'last_loss_conditions_data'),
+            ('grad_pde_max_bc', "Grad_PDE_Max_BC", "Grad PDE Max (BC)", "Grad PDE (BC) Max", "grad_pde_max (bc)",
+             "grad_pde_max (bc)", 'last_grad_pde_max_bc'),
+            ('grad_pde_max_data', "Grad_PDE_Max_Data", "Grad PDE Max (Data)", None, "grad_pde_max_data",
+             "grad_pde_max_data", 'last_grad_pde_max_data'),
+            ('grad_bc_max', "Grad_BC_Max", "Grad BC Max", None, "grad_bc_max", "grad_bc_max", 'last_grad_bc_max'),
+            ('grad_data_max', "Grad_Data_Max", "Grad Data Max", None, "grad_data_max", "grad_data_max",
+             'last_grad_data_max'),
+            ('grad_pde_mean_bc', "Grad_PDE_Mean_BC", "Grad PDE Mean (BC)", None, "grad_pde_mean_bc",
+             "grad_pde_mean_bc", 'last_grad_pde_mean_bc'),
+            ('grad_pde_mean_data', "Grad_PDE_Mean_Data", "Grad PDE Mean (Data)", None, "grad_pde_mean_data",
+             "grad_pde_mean_data", 'last_grad_pde_mean_data'),
+            ('grad_data_mean', "Grad_Data_Mean", "Grad Data Mean", None, "grad_data_mean", "grad_data_mean",
+             'last_grad_data_mean'),
+            ('grad_bc_mean', "Grad_BC_Mean", "Grad BC Mean", None, "grad_bc_mean", "grad_bc_mean",
+             'last_grad_bc_mean'),
+            ('grad_ratio_mean_bc', "Grad_Ratio_Mean_BC", "Grad Ratio Mean (PDE vs BC)", None, "grad_ratio_mean_bc",
+             "grad_ratio_mean_bc", 'last_grad_ratio_mean_bc'),
+            ('grad_ratio_max_bc', "Grad_Ratio_Max_BC", "Grad Ratio Max (PDE vs BC)", None, "grad_ratio_max_bc",
+             "grad_ratio_max_bc", 'last_grad_ratio_max_bc'),
+            ('grad_ratio_max_to_mean_bc', "Grad_Ratio_Max_To_Mean_BC", "Grad Ratio Max to Mean (PDE vs BC)", None,
+             "grad_ratio_max_to_mean_bc", "grad_ratio_max_to_mean_bc", 'last_grad_ratio_max_to_mean_bc'),
+            ('grad_ratio_mean_data', "Grad_Ratio_Mean_Data", "Grad Ratio Mean (PDE vs Data)", None,
+             "grad_ratio_mean_data", "grad_ratio_mean_data", 'last_grad_ratio_mean_data'),
+            ('grad_ratio_max_data', "Grad_Ratio_Max_Data", "Grad Ratio Max (PDE vs Data)", None, "grad_ratio_max_data",
+             "grad_ratio_max_data", 'last_grad_ratio_max_data'),
+            ('grad_ratio_max_to_mean_data', "Grad_Ratio_Max_To_Mean_Data", "Grad Ratio Max to Mean (PDE vs Data)",
+             None, "grad_ratio_max_to_mean_data", "grad_ratio_max_to_mean_data", 'last_grad_ratio_max_to_mean_data'),
+        ]
 
-            self.plot_convergence_intervals(loss_array=loss_array, task=task, plot_title="Convergence", epoch=epoch,
-                                            value_name="loss")
-            self.save_to_data(data=save_data,
-                              title="Convergence",
-                              x=numpy.linspace(1, epoch, epoch),
-                              y=loss_array)
-
-        if network_stiffness_array is not None and len(network_stiffness_array) > 0:
-            network_stiffness_array /= equations_amount
-            space = Space([numpy.linspace(1, epoch, epoch)])
-            choose_plot = ChoosePlot(space, network_stiffness_array,
-                                     self.__get_plot_path(task.get_task_name(), "Network_Stiffness"),
-                                     PlotData("Network Stiffness", ["epoch", "stiffness"]))
-            choose_plot.choose().plot()
-
-            self.plot_convergence_intervals(loss_array=network_stiffness_array, task=task,
-                                            plot_title="Network Stiffness", epoch=epoch,
-                                            value_name="stiffness")
-            self.save_to_data(data=save_data,
-                              title="Network Stiffness",
-                              x=numpy.linspace(1, epoch, epoch),
-                              y=network_stiffness_array)
-
-        if loss_pde_array is not None and len(loss_pde_array) > 0:
-            loss_pde_array /= equations_amount
-            space = Space([numpy.linspace(1, epoch, epoch)])
-            choose_plot = ChoosePlot(space, loss_pde_array,
-                                     self.__get_plot_path(task.get_task_name(), "Loss_PDE"),
-                                     PlotData("Loss PDE", ["epoch", "loss_pde"]))
-            choose_plot.choose().plot()
-
-            self.plot_convergence_intervals(loss_array=loss_pde_array, task=task, plot_title="Loss PDE", epoch=epoch,
-                                            value_name="loss_pde")
-            self.save_to_data(data=save_data,
-                              title="loss_pde",
-                              x=numpy.linspace(1, epoch, epoch),
-                              y=loss_pde_array)
-
-        if loss_conditions_array is not None and len(loss_conditions_array) > 0:
-            loss_conditions_array /= equations_amount
-            space = Space([numpy.linspace(1, epoch, epoch)])
-            choose_plot = ChoosePlot(space, loss_conditions_array,
-                                     self.__get_plot_path(task.get_task_name(), "Loss_Conditions"),
-                                     PlotData("Loss Conditions", ["epoch", "loss_conditions"]))
-            choose_plot.choose().plot()
-            self.save_to_data(data=save_data,
-                              title="loss_bc",
-                              x=numpy.linspace(1, epoch, epoch),
-                              y=loss_conditions_array)
-
-            self.plot_convergence_intervals(loss_array=loss_conditions_array, task=task, plot_title="Loss Conditions",
-                                            epoch=epoch,
-                                            value_name="loss_conditions")
-
-        if loss_conditions_data_array is not None and len(loss_conditions_data_array) > 0:
-            loss_conditions_data_array /= equations_amount
-            space = Space([numpy.linspace(1, epoch, epoch)])
-            choose_plot = ChoosePlot(space, loss_conditions_data_array,
-                                     self.__get_plot_path(task.get_task_name(), "Loss_Conditions_Data"),
-                                     PlotData("Loss Conditions Data", ["epoch", "loss_conditions_data"]))
-            choose_plot.choose().plot()
-
-            self.plot_convergence_intervals(loss_array=loss_conditions_data_array, task=task,
-                                            plot_title="Loss Conditions Data", epoch=epoch,
-                                            value_name="loss_conditions_data")
-            self.save_to_data(data=save_data,
-                              title="loss_data",
-                              x=numpy.linspace(1, epoch, epoch),
-                              y=loss_conditions_data_array)
-
-        if grad_pde_max_bc_array is not None and len(grad_pde_max_bc_array) > 0:
-            grad_pde_max_bc_array /= equations_amount
-            space = Space([numpy.linspace(1, epoch, epoch)])
-            choose_plot = ChoosePlot(space, grad_pde_max_bc_array,
-                                     self.__get_plot_path(task.get_task_name(), "Grad_PDE_Max_BC"),
-                                     PlotData("Grad PDE Max (BC)", ["epoch", "grad_pde_max (bc)"]))
-            choose_plot.choose().plot()
-
-            self.plot_convergence_intervals(loss_array=grad_pde_max_bc_array, task=task, plot_title="Grad PDE (BC) Max",
-                                            epoch=epoch,
-                                            value_name="grad_pde_max (bc)")
-            self.save_to_data(data=save_data,
-                              title="grad_pde_max (bc)",
-                              x=numpy.linspace(1, epoch, epoch),
-                              y=grad_pde_max_bc_array)
-        if grad_pde_max_data_array is not None and len(grad_pde_max_data_array) > 0:
-            grad_pde_max_data_array /= equations_amount
-            space = Space([numpy.linspace(1, epoch, epoch)])
-            choose_plot = ChoosePlot(space, grad_pde_max_data_array,
-                                     self.__get_plot_path(task.get_task_name(), "Grad_PDE_Max_Data"),
-                                     PlotData("Grad PDE Max (Data)", ["epoch", "grad_pde_max_data"]))
-            choose_plot.choose().plot()
-
-            self.plot_convergence_intervals(loss_array=grad_pde_max_data_array, task=task,
-                                            plot_title="Grad PDE Max (Data)",
-                                            epoch=epoch,
-                                            value_name="grad_pde_max_data")
-            self.save_to_data(data=save_data,
-                              title="grad_pde_max_data",
-                              x=numpy.linspace(1, epoch, epoch),
-                              y=grad_pde_max_data_array)
-
-        if grad_bc_max_array is not None and len(grad_bc_max_array) > 0:
-            grad_bc_max_array /= equations_amount
-            space = Space([numpy.linspace(1, epoch, epoch)])
-            choose_plot = ChoosePlot(space, grad_bc_max_array,
-                                     self.__get_plot_path(task.get_task_name(), "Grad_BC_Max"),
-                                     PlotData("Grad BC Max", ["epoch", "grad_bc_max"]))
-            choose_plot.choose().plot()
-
-            self.plot_convergence_intervals(loss_array=grad_bc_max_array, task=task, plot_title="Grad BC Max",
-                                            epoch=epoch,
-                                            value_name="grad_bc_max")
-            self.save_to_data(data=save_data,
-                              title="grad_bc_max",
-                              x=numpy.linspace(1, epoch, epoch),
-                              y=grad_bc_max_array)
-
-        if grad_data_max_array is not None and len(grad_data_max_array) > 0:
-            grad_data_max_array /= equations_amount
-            space = Space([numpy.linspace(1, epoch, epoch)])
-            choose_plot = ChoosePlot(space, grad_data_max_array,
-                                     self.__get_plot_path(task.get_task_name(), "Grad_Data_Max"),
-                                     PlotData("Grad Data Max", ["epoch", "grad_data_max"]))
-            choose_plot.choose().plot()
-
-            self.plot_convergence_intervals(loss_array=grad_data_max_array, task=task, plot_title="Grad Data Max",
-                                            epoch=epoch,
-                                            value_name="grad_data_max")
-            self.save_to_data(data=save_data,
-                              title="grad_data_max",
-                              x=numpy.linspace(1, epoch, epoch),
-                              y=grad_data_max_array)
-
-        if grad_pde_mean_bc_array is not None and len(grad_pde_mean_bc_array) > 0:
-            grad_pde_mean_bc_array /= equations_amount
-            space = Space([numpy.linspace(1, epoch, epoch)])
-            choose_plot = ChoosePlot(space, grad_pde_mean_bc_array,
-                                     self.__get_plot_path(task.get_task_name(), "Grad_PDE_Mean_BC"),
-                                     PlotData("Grad PDE Mean (BC)", ["epoch", "grad_pde_mean_bc"]))
-            choose_plot.choose().plot()
-
-            self.plot_convergence_intervals(loss_array=grad_pde_mean_bc_array, task=task,
-                                            plot_title="Grad PDE Mean (BC)",
-                                            epoch=epoch,
-                                            value_name="grad_pde_mean_bc")
-            self.save_to_data(data=save_data,
-                              title="grad_pde_mean_bc",
-                              x=numpy.linspace(1, epoch, epoch),
-                              y=grad_pde_mean_bc_array)
-        if grad_pde_mean_data_array is not None and len(grad_pde_mean_data_array) > 0:
-            grad_pde_mean_data_array /= equations_amount
-            space = Space([numpy.linspace(1, epoch, epoch)])
-            choose_plot = ChoosePlot(space, grad_pde_mean_data_array,
-                                     self.__get_plot_path(task.get_task_name(), "Grad_PDE_Mean_Data"),
-                                     PlotData("Grad PDE Mean (Data)", ["epoch", "grad_pde_mean_data"]))
-            choose_plot.choose().plot()
-
-            self.plot_convergence_intervals(loss_array=grad_pde_mean_data_array, task=task,
-                                            plot_title="Grad PDE Mean (Data)",
-                                            epoch=epoch,
-                                            value_name="grad_pde_mean_data")
-            self.save_to_data(data=save_data,
-                              title="grad_pde_mean_data",
-                              x=numpy.linspace(1, epoch, epoch),
-                              y=grad_pde_mean_data_array)
-
-        if grad_data_mean_array is not None and len(grad_data_mean_array) > 0:
-            grad_data_mean_array /= equations_amount
-            space = Space([numpy.linspace(1, epoch, epoch)])
-            choose_plot = ChoosePlot(space, grad_data_mean_array,
-                                     self.__get_plot_path(task.get_task_name(), "Grad_Data_Mean"),
-                                     PlotData("Grad Data Mean", ["epoch", "grad_data_mean"]))
-            choose_plot.choose().plot()
-
-            self.plot_convergence_intervals(loss_array=grad_data_mean_array, task=task, plot_title="Grad Data Mean",
-                                            epoch=epoch,
-                                            value_name="grad_data_mean")
-            self.save_to_data(data=save_data,
-                              title="grad_data_mean",
-                              x=numpy.linspace(1, epoch, epoch),
-                              y=grad_data_mean_array)
-
-        if grad_bc_mean_array is not None and len(grad_bc_mean_array) > 0:
-            grad_bc_mean_array /= equations_amount
-            space = Space([numpy.linspace(1, epoch, epoch)])
-            choose_plot = ChoosePlot(space, grad_bc_mean_array,
-                                     self.__get_plot_path(task.get_task_name(), "Grad_BC_Mean"),
-                                     PlotData("Grad BC Mean", ["epoch", "grad_bc_mean"]))
-            choose_plot.choose().plot()
-
-            self.plot_convergence_intervals(loss_array=grad_bc_mean_array, task=task, plot_title="Grad BC Mean",
-                                            epoch=epoch,
-                                            value_name="grad_bc_mean")
-            self.save_to_data(data=save_data,
-                              title="grad_bc_mean",
-                              x=numpy.linspace(1, epoch, epoch),
-                              y=grad_bc_mean_array)
+        for key, file_name, title, interval_title, value_name, save_key, last_key in series_plot_specs:
+            last_val = self.__plot_and_save_series(
+                array=series_arrays[key],
+                equations_amount=equations_amount,
+                epoch=epoch,
+                task=task,
+                save_data=save_data,
+                file_name=file_name,
+                plot_title=title,
+                interval_title=interval_title,
+                value_name=value_name,
+                save_key=save_key,
+            )
+            if last_val is not None:
+                last_metrics[last_key] = last_val
 
         train_var_data = self.__handle_variables_plot(variables_array=variables_array,
                                                       task=task,
@@ -442,8 +264,7 @@ class TaskService:
                                                       epoch=epoch,
                                                       save_data=save_data,
                                                       plot_title="Trainable variable",
-                                                      exact_var=equations[0].
-                                                      get_solution_function().get_exact_trainable_variables_array())
+                                                      exact_var=first_sol.get_exact_trainable_variables_array())
 
         self.__handle_variables_plot(variables_array=non_trainable_variables_array,
                                      task=task,
@@ -460,50 +281,11 @@ class TaskService:
                           x=test_space.get_mesh_numpy_array(),
                           y=y)
 
-        train_var_data['last_mean_square_error'] = mean_square_error[len(mean_square_error) - 1]
-        if loss_array is not None and len(loss_array) > 0:
-            train_var_data['last_loss'] = loss_array[len(loss_array) - 1]
-
-        if network_stiffness_array is not None and len(network_stiffness_array) > 0:
-            train_var_data['last_network_stiffness'] = network_stiffness_array[len(network_stiffness_array) - 1]
-
-        if loss_pde_array is not None and len(loss_pde_array) > 0:
-            train_var_data['last_loss_pde'] = loss_pde_array[len(loss_pde_array) - 1]
-
-        if loss_conditions_array is not None and len(loss_conditions_array) > 0:
-            train_var_data['last_loss_conditions'] = loss_conditions_array[len(loss_conditions_array) - 1]
-
-        if loss_conditions_data_array is not None and len(loss_conditions_data_array) > 0:
-            train_var_data['last_loss_conditions_data'] = loss_conditions_data_array[
-                len(loss_conditions_data_array) - 1]
-
-        if grad_pde_max_bc_array is not None and len(grad_pde_max_bc_array) > 0:
-            train_var_data['last_grad_pde_max_bc'] = grad_pde_max_bc_array[len(grad_pde_max_bc_array) - 1]
-        if grad_pde_max_data_array is not None and len(grad_pde_max_data_array) > 0:
-            train_var_data['last_grad_pde_max'] = grad_pde_max_data_array[len(grad_pde_max_data_array) - 1]
-
-        if grad_bc_max_array is not None and len(grad_bc_max_array) > 0:
-            train_var_data['last_grad_bc_max'] = grad_bc_max_array[len(grad_bc_max_array) - 1]
-
-        if grad_data_max_array is not None and len(grad_data_max_array) > 0:
-            train_var_data['last_grad_data_max'] = grad_data_max_array[len(grad_data_max_array) - 1]
-
-        if grad_pde_mean_bc_array is not None and len(grad_pde_mean_bc_array) > 0:
-            train_var_data['last_grad_pde_mean'] = grad_pde_mean_bc_array[len(grad_pde_mean_bc_array) - 1]
-        if grad_pde_mean_data_array is not None and len(grad_pde_mean_data_array) > 0:
-            train_var_data['last_grad_pde_mean'] = grad_pde_mean_data_array[len(grad_pde_mean_data_array) - 1]
-
-        if grad_data_mean_array is not None and len(grad_data_mean_array) > 0:
-            train_var_data['last_grad_data_mean'] = grad_data_mean_array[len(grad_data_mean_array) - 1]
-
-        if grad_bc_mean_array is not None and len(grad_bc_mean_array) > 0:
-            train_var_data['last_grad_bc_mean'] = grad_bc_mean_array[len(grad_bc_mean_array) - 1]
+        train_var_data.update(last_metrics)
         converted_data = {}
 
-        exact_solution = equations[0].get_exact_solution()
         max_percent_error = None
         if exact_solution is not None:
-            exact_y = exact_solution.calculate_as_numpy(test_space)
             choose_plot = ChoosePlot(test_space, exact_y,
                                      self.__get_plot_path(task.get_task_name(), "Exact Solution"),
                                      PlotData(f"Exact solution {task.get_plot_title()}"))
@@ -519,24 +301,25 @@ class TaskService:
             for eq in equations:
                 ai_solution = eq.get_solution_function()
                 abs_error_function = AbsError(ai_solution, exact_solution)
-                abs_error += abs_error_function.calculate(test_space)
+                eq_abs_error = abs_error_function.calculate(test_space)
+                abs_error += eq_abs_error
 
                 percent_error_function = PercentError(ai_solution, exact_solution)
                 percent_error_1 = percent_error_function.calculate(test_space)
                 if percent_error_1 is None:
                     percent_error = None
-                else:
+                elif percent_error is not None:
                     percent_error += percent_error_1
-                max_error += self.__get_max_error(abs_error_function.calculate(test_space))
-                avg_error += self.__get_avg_error(abs_error_function.calculate(test_space))
-                min_error += self.__get_min_error(abs_error_function.calculate(test_space))
+                max_error += self.__get_max_error(eq_abs_error)
+                avg_error += self.__get_avg_error(eq_abs_error)
+                min_error += self.__get_min_error(eq_abs_error)
 
             max_error /= equations_amount
             avg_error /= equations_amount
             min_error /= equations_amount
             abs_error /= equations_amount
 
-            train_var_data['last_max_abs_error'] = tensorflow.reduce_max(abs_error)
+            train_var_data['last_max_abs_error'] = float(numpy.max(abs_error))
             choose_plot = ChoosePlot(test_space, abs_error,
                                      self.__get_plot_path(task.get_task_name(), "Absolute error"),
                                      PlotData(f"Absolute error {plot_title}", labels))
@@ -642,9 +425,7 @@ class TaskService:
 
                 if exact_var is not None:
                     e_var = exact_var[i]
-                    ev = []
-                    for v in variable:
-                        ev.append(tensorflow.abs(v - e_var))
+                    ev = [float(abs(v - e_var)) for v in variable]
                     choose_plot = ChoosePlot(space, ev,
                                              self.__get_plot_path(task.get_task_name(),
                                                                   f"{plot_title} {i} (Absolute error)"),
@@ -661,6 +442,17 @@ class TaskService:
                                                     epoch=epoch, value_name="value")
                     data[f'variable_{i}_last_abs_error'] = ev[len(ev) - 1]
         return data
+
+    @staticmethod
+    def __safe_ratio(numerator, denominator):
+        numerator = numpy.asarray(numerator, dtype=numpy.float64)
+        denominator = numpy.asarray(denominator, dtype=numpy.float64)
+        return numpy.divide(
+            numerator,
+            denominator,
+            out=numpy.zeros_like(numerator, dtype=numpy.float64),
+            where=denominator != 0
+        )
 
     def get_error_messages(self):
         return self.__error_messages
@@ -703,7 +495,7 @@ class TaskService:
         intervals = self.__find_small_change_intervals(loss_array, threshold)
         i = 0
 
-        while threshold > loss_array[-1]:
+        while threshold > loss_array[-1] and threshold > 1e-15:
             for interval in intervals:
                 start = interval[0]
                 end = interval[1] if len(interval) >= 2 else epoch

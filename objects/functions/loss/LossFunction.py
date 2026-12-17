@@ -14,13 +14,17 @@ class LossFunction(Function):
 
         y = tensorflow.reduce_mean(tensorflow.square(y))
         loss = abs(self._pde_weight()) * y + self._add_condition()
-        if conditions is not 0:
+        if conditions is not None:
             conditions = tensorflow.reduce_mean(tensorflow.square(conditions))
             loss += abs(self._condition_weight()) * conditions
+        else:
+            conditions = 0.0
 
-        if conditions_data is not 0:
+        if conditions_data is not None:
             conditions_data = tensorflow.reduce_mean(tensorflow.square(conditions_data))
             loss += abs(self._condition_data_weight()) * conditions_data
+        else:
+            conditions_data = 0.0
 
         return {'loss': loss,
                 'loss_pde': abs(self._pde_grad_weight()) * y,
@@ -38,10 +42,10 @@ class LossFunction(Function):
         return 0
 
     def _condition(self, function, *x):
-        return 0
+        return None
 
     def _condition_data(self, function, *x):
-        return 0
+        return None
 
     def _add_condition(self):
         return 0

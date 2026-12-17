@@ -16,12 +16,20 @@ metric_keys = [
     "last_loss_pde",
     "last_loss_conditions",
     "last_loss_conditions_data",
-    "last_grad_pde_max",
+    "last_grad_pde_max_bc",
+    "last_grad_pde_max_data",
     "last_grad_bc_max",
     "last_grad_data_max",
-    "last_grad_pde_mean",
+    "last_grad_pde_mean_bc",
+    "last_grad_pde_mean_data",
     "last_grad_data_mean",
     "last_grad_bc_mean",
+    "last_grad_ratio_mean_bc",
+    "last_grad_ratio_max_bc",
+    "last_grad_ratio_max_to_mean_bc",
+    "last_grad_ratio_mean_data",
+    "last_grad_ratio_max_data",
+    "last_grad_ratio_max_to_mean_data",
     "last_max_abs_error"
 ]
 

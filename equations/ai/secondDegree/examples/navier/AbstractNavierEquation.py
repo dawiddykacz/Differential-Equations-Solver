@@ -3,8 +3,6 @@ import numpy
 import tensorflow
 
 from objects.Equation import *
-from equations.ai.secondDegree.examples.WangHelper import calculate_wang
-from equations.ai.secondDegree.examples.second.AbstractExampleSecond2Equation import *
 
 
 def random_0_01(shape=()):

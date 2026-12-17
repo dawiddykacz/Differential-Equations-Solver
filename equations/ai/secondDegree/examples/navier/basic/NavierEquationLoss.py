@@ -3,7 +3,7 @@ import math
 from equations.ai.secondDegree.examples.navier.AbstractNavierEquation import *
 
 
-class ExampleSecond2ProblemLoss(AbstractNavierEquation):
+class NavierEquationLoss(AbstractNavierEquation):
     def __init__(self, space: Space, weight_pde: float = 1, weight_conditions: float = 1):
         super().__init__(
             SolutionFunction(space, loss_function=LossSimple(weight_pde=weight_pde,

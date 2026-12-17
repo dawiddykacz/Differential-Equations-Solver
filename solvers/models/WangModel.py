@@ -51,16 +51,16 @@ class WangModel(tensorflow.keras.Model):
         variables_to_train = self.trainable_variables + self._custom_trainable_variables.get_variables()
 
         grads = tape.gradient(current_loss, variables_to_train)
-        self.optimizer.apply_gradients(zip(grads, variables_to_train))
 
-        layers = list(self.layers_Z) + [self.out_dense]
-
+        layers = [self.encoder_U, self.encoder_V, self.layer_H1] + list(self.layers_Z) + [self.out_dense]
         kernels = [layer.kernel for layer in layers if hasattr(layer, 'kernel')]
 
         grads_data = tape.gradient(conditions_data, kernels)
         grads_pde = tape.gradient(loss_pde, kernels)
         grads_bc = tape.gradient(conditions, kernels)
         del tape
+
+        self.optimizer.apply_gradients(zip(grads, variables_to_train))
 
         return calculate_grads(current_loss=current_loss,
                                loss_pde=loss_pde,
@@ -128,11 +128,15 @@ class WangModel(tensorflow.keras.Model):
         return lambda_max
 
     def __deepcopy__(self, memo):
+        cloned_layers_Z = [
+            layer.__class__.from_config(layer.get_config())
+            for layer in self.layers_Z
+        ]
         new_model = WangModel(
             loss=copy.deepcopy(self._loss, memo),
             trainable_variables=copy.deepcopy(self._custom_trainable_variables, memo),
             hidden_dim=self.hidden_dim,
-            layers_Z=copy.deepcopy(self.layers_Z, memo),
+            layers_Z=cloned_layers_Z,
             activation=self.activation,
             optimizer=copy.deepcopy(self.optimizer, memo)
         )

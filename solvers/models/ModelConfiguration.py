@@ -4,7 +4,7 @@ import tensorflow
 class Range:
     def __init__(self, start, end, step=None):
         if start >= end:
-            raise "start must be less than end"
+            raise ValueError("start must be less than end")
         self.start = start
         self.end = end
         self.step = step
