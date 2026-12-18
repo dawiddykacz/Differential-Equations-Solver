@@ -18,7 +18,7 @@ class LossWithTrainableVariable(Loss):
         self.__w = tensorflow.reshape(tensorflow.constant(w, dtype=tensorflow.float64), [-1, 1])
 
         self.__points = tensorflow.reshape(
-            tensorflow.constant([-1.0, -0.5, 1.0, 0.95, 0.1], dtype=tensorflow.float64), [-1, 1]
+            tensorflow.constant([-1.0, -0.5, 0.1, 0.5, 0.95], dtype=tensorflow.float64), [-1, 1]
         )
 
     def _left_side_of_the_equation(self, function, *x):
