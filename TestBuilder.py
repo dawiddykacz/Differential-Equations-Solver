@@ -15,6 +15,8 @@ def test_0(task_repository):
                                                           weight_conditions=1))
     task_repository.add_task(ExampleSecond2ProblemLossTask(weight_pde=1,
                                                            weight_conditions=1))
+    task_repository.add_task(ExampleThird2ProblemLossTask(weight_pde=1,
+                                                          weight_conditions=1))
     for is_calculating_wang_grads in [False]:
         task_repository.add_task(
             ExampleFirst2ProblemLossWithWeightTask(alpha=alpha,
@@ -26,6 +28,11 @@ def test_0(task_repository):
                                                     weight_pde=1,
                                                     weight_conditions=1,
                                                     is_calculating_wang_grads=is_calculating_wang_grads))
+        task_repository.add_task(
+            ExampleThird2ProblemLossWithWeightTask(alpha=alpha,
+                                                   weight_pde=1,
+                                                   weight_conditions=1,
+                                                   is_calculating_wang_grads=is_calculating_wang_grads))
 
 def test_1(task_repository):
     d_min = 0.0001
@@ -38,6 +45,9 @@ def test_1(task_repository):
     task_repository.add_task(ExampleSecond2ProblemLossTask(weight_pde=d_min,
                                                            weight_conditions=1))
     task_repository.add_task(ExampleSimpleSecond2ProblemLossTask())
+    task_repository.add_task(ExampleThird2ProblemLossTask(weight_pde=d_min,
+                                                          weight_conditions=1))
+    task_repository.add_task(ExampleSimpleThird2ProblemLossTask())
     for is_calculating_wang_grads in [False, True]:
         task_repository.add_task(
             ExampleFirst2ProblemLossWithWeightTask(alpha=alpha,
@@ -49,11 +59,19 @@ def test_1(task_repository):
                                                     weight_pde=d_min,
                                                     weight_conditions=1,
                                                     is_calculating_wang_grads=is_calculating_wang_grads))
+        task_repository.add_task(
+            ExampleThird2ProblemLossWithWeightTask(alpha=alpha,
+                                                   weight_pde=d_min,
+                                                   weight_conditions=1,
+                                                   is_calculating_wang_grads=is_calculating_wang_grads))
     for weight in [1, range_weight]:
         task_repository.add_task(ExampleFirst2ProblemLossTask(
             weight_pde=1,
             weight_conditions=weight))
         task_repository.add_task(ExampleSecond2ProblemLossTask(
+            weight_pde=1,
+            weight_conditions=weight))
+        task_repository.add_task(ExampleThird2ProblemLossTask(
             weight_pde=1,
             weight_conditions=weight))
         for is_calculating_wang_grads in get_is_calculating_wang_grads_by_weight(weight):
@@ -69,6 +87,12 @@ def test_1(task_repository):
                                                         weight_conditions=weight,
                                                         is_calculating_wang_grads=
                                                         is_calculating_wang_grads))
+            task_repository.add_task(
+                ExampleThird2ProblemLossWithWeightTask(alpha=alpha,
+                                                       weight_pde=1,
+                                                       weight_conditions=weight,
+                                                       is_calculating_wang_grads=
+                                                       is_calculating_wang_grads))
 
 
 def test_2(task_repository):
@@ -91,6 +115,13 @@ def test_2(task_repository):
         task_repository.add_task(ExampleSimpleSecond2ProblemLossTaskWithTrainableVariable(weight_pde=d_min,
                                                                                           weight_data=1,
                                                                                           with_noise=with_noise))
+        task_repository.add_task(ExampleThird2ProblemLossTaskWithTrainableVariable(weight_data=1,
+                                                                                   weight_pde=d_min,
+                                                                                   weight_conditions=1,
+                                                                                   with_noise=with_noise))
+        task_repository.add_task(ExampleSimpleThird2ProblemLossTaskWithTrainableVariable(weight_pde=d_min,
+                                                                                         weight_data=1,
+                                                                                         with_noise=with_noise))
         for is_calculating_wang_grads in [False, True]:
             task_repository.add_task(
                 ExampleFirst2ProblemLossWithWeightTaskWithTrainableVariable(alpha=alpha,
@@ -120,6 +151,20 @@ def test_2(task_repository):
                                                                                    with_noise=with_noise,
                                                                                    is_calculating_wang_grads=
                                                                                    is_calculating_wang_grads))
+            task_repository.add_task(
+                ExampleThird2ProblemLossWithWeightTaskWithTrainableVariable(alpha=alpha,
+                                                                            weight_pde=d_min,
+                                                                            weight_conditions=1,
+                                                                            weight_data=1, with_noise=with_noise,
+                                                                            is_calculating_wang_grads=
+                                                                            is_calculating_wang_grads))
+            task_repository.add_task(
+                ExampleSimpleThird2ProblemLossWithWeightTaskWithTrainableVariable(alpha=alpha,
+                                                                                  weight_pde=d_min,
+                                                                                  weight_data=1,
+                                                                                  with_noise=with_noise,
+                                                                                  is_calculating_wang_grads=
+                                                                                  is_calculating_wang_grads))
         for weight in [1, range_weight]:
             task_repository.add_task(ExampleFirst2ProblemLossTaskWithTrainableVariable(weight_data=weight,
                                                                                        weight_pde=1,
@@ -135,6 +180,13 @@ def test_2(task_repository):
             task_repository.add_task(ExampleSimpleSecond2ProblemLossTaskWithTrainableVariable(weight_pde=1,
                                                                                               weight_data=weight,
                                                                                               with_noise=with_noise))
+            task_repository.add_task(ExampleThird2ProblemLossTaskWithTrainableVariable(weight_data=weight,
+                                                                                       weight_pde=1,
+                                                                                       weight_conditions=weight,
+                                                                                       with_noise=with_noise))
+            task_repository.add_task(ExampleSimpleThird2ProblemLossTaskWithTrainableVariable(weight_pde=1,
+                                                                                             weight_data=weight,
+                                                                                             with_noise=with_noise))
             for is_calculating_wang_grads in get_is_calculating_wang_grads_by_weight(weight):
                 task_repository.add_task(
                     ExampleFirst2ProblemLossWithWeightTaskWithTrainableVariable(alpha=alpha,
@@ -166,3 +218,18 @@ def test_2(task_repository):
                                                                                        with_noise=with_noise,
                                                                                        is_calculating_wang_grads=
                                                                                        is_calculating_wang_grads))
+                task_repository.add_task(
+                    ExampleThird2ProblemLossWithWeightTaskWithTrainableVariable(alpha=alpha,
+                                                                                weight_pde=1,
+                                                                                weight_conditions=weight,
+                                                                                weight_data=weight,
+                                                                                with_noise=with_noise,
+                                                                                is_calculating_wang_grads=
+                                                                                is_calculating_wang_grads))
+                task_repository.add_task(
+                    ExampleSimpleThird2ProblemLossWithWeightTaskWithTrainableVariable(alpha=alpha,
+                                                                                      weight_pde=1,
+                                                                                      weight_data=weight,
+                                                                                      with_noise=with_noise,
+                                                                                      is_calculating_wang_grads=
+                                                                                      is_calculating_wang_grads))
