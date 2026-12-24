@@ -68,7 +68,7 @@ class LossSimple(LossWithTrainableVariable):
         w3 = function(x, minus_ones_y) - target
         w4 = function(x, ones_y) - target
 
-        return tensorflow.concat([w1, w2, w3, w4], axis=0)
+        return [w1, w2, w3, w4]
 
     def _pde_weight(self):
         return self.weight_pde
