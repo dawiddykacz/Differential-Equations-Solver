@@ -15,13 +15,7 @@ class LossFunction(Function):
         y = tensorflow.reduce_mean(tensorflow.square(y))
         loss = abs(self._pde_weight()) * y + self._add_condition()
         if conditions is not None:
-            if isinstance(conditions, (list, tuple)):
-                # Suma srednich po brzegach jak w Helmholtz2D_model_tf.py (linie 99-103)
-                conditions = tensorflow.add_n([
-                    tensorflow.reduce_mean(tensorflow.square(c)) for c in conditions
-                ])
-            else:
-                conditions = tensorflow.reduce_mean(tensorflow.square(conditions))
+            conditions = tensorflow.reduce_mean(tensorflow.square(conditions))
             loss += abs(self._condition_weight()) * conditions
         else:
             conditions = 0.0

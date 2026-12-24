@@ -21,7 +21,7 @@ def configure_solver():
                                   wang_configuration=None,
                                   use_lr_decay=True,
                                   use_input_normalization=True,
-                                  use_wang_sampling=False,
+                                  use_wang_sampling=True,
                                   batch_size=128,
                                   track_stiffness=True,
                                   dense_list=[

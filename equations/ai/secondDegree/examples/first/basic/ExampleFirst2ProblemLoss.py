@@ -24,7 +24,7 @@ class LossSimple(Loss):
         w1 = function(zero)
         w2 = function(one)
 
-        return [w1, w2]
+        return tensorflow.concat([w1, w2], axis=0)
 
     def _pde_weight(self):
         return self.weight_pde

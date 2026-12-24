@@ -44,7 +44,7 @@ class LossSimple(Loss):
         w1 = function(zero)
         w2 = function(one)
 
-        return [w1, w2]
+        return tensorflow.concat([w1, w2], axis=0)
 
     def _condition_weight(self):
         return self.weight_conditions * self.__non_trainable_variables.get_variables()[0]
