@@ -23,6 +23,7 @@ def configure_solver():
                                   use_input_normalization=True,
                                   use_wang_sampling=True,
                                   batch_size=128,
+                                  track_stiffness=True,
                                   dense_list=[
                                       tensorflow.keras.layers.Dense(units=50, activation='tanh', kernel_initializer='glorot_normal', dtype='float64'),
                                       tensorflow.keras.layers.Dense(units=50, activation='tanh', kernel_initializer='glorot_normal', dtype='float64'),
