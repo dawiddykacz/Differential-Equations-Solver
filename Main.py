@@ -19,7 +19,7 @@ def configure_solver():
     wang_params = WangParams(hidden_dim=50, activation_function='tanh')
     model_configuration.configure(model_with_optimization=None,
                                   wang_configuration=None,
-                                  use_lr_decay=False,
+                                  use_lr_decay=True,
                                   use_input_normalization=True,
                                   use_wang_sampling=True,
                                   batch_size=128,
