@@ -23,10 +23,10 @@ class LossSimple(LossWithTrainableVariable):
         self.weight_pde = weight_pde
 
     def _condition(self, function, *x):
-        minus_one = -tensorflow.ones_like(x[0], dtype=tensorflow.float64)
+        zero = tensorflow.zeros_like(x[0], dtype=tensorflow.float64)
         one = tensorflow.ones_like(x[0], dtype=tensorflow.float64)
 
-        w1 = function(minus_one)
+        w1 = function(zero)
         w2 = function(one)
 
         return [w1, w2]
