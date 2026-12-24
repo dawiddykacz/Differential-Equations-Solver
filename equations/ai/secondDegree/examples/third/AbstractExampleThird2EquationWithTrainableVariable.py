@@ -28,7 +28,6 @@ class LossWithTrainableVariable(Loss):
     def _a21_coefficient(self, x_var, y_var):
         return self.__t.get_variables()[0] * tensorflow.exp(x_var * y_var)
 
-    @tensorflow.function
     def _condition_data(self, function, *x):
         predictions = function(self._bc_x, self._bc_y)
         exact = exact_solution(self._bc_x, self._bc_y)

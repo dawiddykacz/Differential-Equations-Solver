@@ -34,7 +34,6 @@ class LossSimple(Loss):
         self.weight_conditions = weight_conditions
         self.eps = eps
 
-    @tensorflow.function
     def _condition(self, function, *args):
         x, y = args[0], args[1]
         return boundary_conditions(function, x, y)

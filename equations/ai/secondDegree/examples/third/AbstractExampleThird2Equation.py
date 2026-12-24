@@ -70,7 +70,6 @@ class Loss(LossFunction):
     def _a21_coefficient(self, x_var, y_var):
         return tensorflow.exp(x_var * y_var)
 
-    @tensorflow.function
     def _left_side_of_the_equation(self, function, *x):
         x_var = x[0]
         y_var = x[1]
@@ -123,7 +122,6 @@ class Loss(LossFunction):
             + b2 * differential_y
         )
 
-    @tensorflow.function
     def _right_side_of_the_equation(self, function, *x):
         x_var = x[0]
         y_var = x[1]
