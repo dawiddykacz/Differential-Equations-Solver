@@ -24,10 +24,6 @@ class AISolver:
                  non_trainable_variables: TrainableVariables = None, plots: bool = True,
                  calculate_as_numpy=None):
         self.__points = space.get_points_to_neural_network()
-        self.__domain_bounds = []
-        for idx in range(space.get_dimension()):
-            axis_arr = space.get_numpy_array(idx)
-            self.__domain_bounds.append((float(numpy.min(axis_arr)), float(numpy.max(axis_arr))))
         self.__solution_function = solution_function
         self.__loss_function = loss_function
         self.__plots = plots
@@ -51,13 +47,6 @@ class AISolver:
                                              with_optimization=model_configuration.can_optimize(),
                                              wang_params=model_configuration.wang_configuration)
 
-        # Normalizacja wejsc jak w kodzie Wanga: (X - mu) / sigma dla Uniform(a, b)
-        if model_configuration.use_input_normalization and hasattr(self.__neural_network, 'set_normalization'):
-            mu = numpy.array([[(lo + hi) / 2.0 for lo, hi in self.__domain_bounds]], dtype=numpy.float64)
-            sigma = numpy.array([
-                [max((hi - lo) / numpy.sqrt(12.0), 1e-8) for lo, hi in self.__domain_bounds]
-            ], dtype=numpy.float64)
-            self.__neural_network.set_normalization(mu, sigma)
 
         self.__trainable_plot = []
 
@@ -96,18 +85,6 @@ class AISolver:
         return self.__neural_network(inputs)
 
     def current_loss(self):
-        if model_configuration.use_wang_sampling:
-            batch_size = model_configuration.batch_size
-            sampled_points = [
-                tensorflow.random.uniform(
-                    shape=(batch_size, 1),
-                    minval=lo,
-                    maxval=hi,
-                    dtype=tensorflow.float64
-                )
-                for lo, hi in self.__domain_bounds
-            ]
-            return self.__loss_function.calculate(self.__solution_function, *sampled_points)
         return self.__loss_function.calculate(self.__solution_function, *self.__points)
 
     def solve(self, epochs: int, test_points):

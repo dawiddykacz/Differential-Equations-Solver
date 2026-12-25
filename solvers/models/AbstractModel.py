@@ -23,18 +23,9 @@ class AbstractModel(tensorflow.keras.Model):
         self._custom_trainable_variables = trainable_variables
         self.optimizer = optimizer
         self._custom_layers = custom_layers
-        self._input_mu = None
-        self._input_sigma = None
-
-    def set_normalization(self, mu, sigma):
-        self._input_mu = tensorflow.constant(mu, dtype=tensorflow.float64)
-        self._input_sigma = tensorflow.constant(sigma, dtype=tensorflow.float64)
 
     def call(self, inputs):
-        x = inputs
-        if self._input_mu is not None and self._input_sigma is not None:
-            x = (x - self._input_mu) / self._input_sigma
-        x = self.dense_list(x)
+        x = self.dense_list(inputs)
         output = self.out_dense(x)
         return output
 
