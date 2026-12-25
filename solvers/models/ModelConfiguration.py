@@ -53,8 +53,8 @@ class ModelConfiguration:
             self.optimize_condition_weight = False
             # Ustawienia zgodne z kodem Wanga (Helmholtz2D_model_tf.py)
             self.use_lr_decay = True
-            self.lr_decay_steps = 1000
-            self.lr_decay_rate = 0.9
+            self.lr_decay_steps = 500
+            self.lr_decay_rate = 0.85
             self.use_input_normalization = True
             self.use_wang_sampling = True
             self.batch_size = 128
