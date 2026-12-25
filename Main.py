@@ -19,6 +19,7 @@ def configure_solver():
     wang_params = WangParams(hidden_dim=50, activation_function='tanh')
     model_configuration.configure(model_with_optimization=None,
                                   wang_configuration=None,
+                                  track_stiffness=True,
                                   dense_list=[
                                       tensorflow.keras.layers.Dense(units=50, activation='tanh', dtype='float64'),
                                       tensorflow.keras.layers.Dense(units=50, activation='tanh', dtype='float64'),
