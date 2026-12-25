@@ -12,14 +12,36 @@ class WangModel(tensorflow.keras.Model):
         self.hidden_dim = hidden_dim
         self.activation = activation
 
-        self.encoder_U = tensorflow.keras.layers.Dense(units=hidden_dim, activation=activation, dtype='float64')
-        self.encoder_V = tensorflow.keras.layers.Dense(units=hidden_dim, activation=activation, dtype='float64')
+        self.encoder_U = tensorflow.keras.layers.Dense(
+            units=hidden_dim,
+            activation=activation,
+            kernel_initializer='glorot_normal',
+            bias_initializer='glorot_normal',
+            dtype='float64'
+        )
+        self.encoder_V = tensorflow.keras.layers.Dense(
+            units=hidden_dim,
+            activation=activation,
+            kernel_initializer='glorot_normal',
+            bias_initializer='glorot_normal',
+            dtype='float64'
+        )
 
-        self.layer_H1 = tensorflow.keras.layers.Dense(units=hidden_dim, activation=activation, dtype='float64')
+        self.layer_H1 = tensorflow.keras.layers.Dense(
+            units=hidden_dim,
+            activation=activation,
+            kernel_initializer='glorot_normal',
+            dtype='float64'
+        )
 
         self.layers_Z = layers_Z
 
-        self.out_dense = tensorflow.keras.layers.Dense(units=1, activation='linear', dtype='float64')
+        self.out_dense = tensorflow.keras.layers.Dense(
+            units=1,
+            activation='linear',
+            kernel_initializer='glorot_normal',
+            dtype='float64'
+        )
 
         self._loss = loss
         self._custom_trainable_variables = trainable_variables
