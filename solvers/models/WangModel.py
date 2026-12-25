@@ -14,6 +14,7 @@ class WangModel(tensorflow.keras.Model):
 
         self.encoder_U = tensorflow.keras.layers.Dense(units=hidden_dim, activation=activation, dtype='float64')
         self.encoder_V = tensorflow.keras.layers.Dense(units=hidden_dim, activation=activation, dtype='float64')
+
         self.layer_H1 = tensorflow.keras.layers.Dense(units=hidden_dim, activation=activation, dtype='float64')
 
         self.layers_Z = layers_Z
