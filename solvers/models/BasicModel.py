@@ -32,10 +32,6 @@ class BasicModel:
     def init(self, inputs, epochs: int = 0):
         self.__model(inputs)
 
-    def set_normalization(self, mu, sigma):
-        if hasattr(self.__model, 'set_normalization'):
-            self.__model.set_normalization(mu, sigma)
-
     def __call__(self, inputs):
         return self.__model(inputs)
 

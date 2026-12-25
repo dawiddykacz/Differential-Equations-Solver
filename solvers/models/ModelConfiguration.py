@@ -51,40 +51,17 @@ class ModelConfiguration:
             self.wang_configuration = None
             self._initialized = True
             self.optimize_condition_weight = False
-            # Ustawienia zgodne z kodem Wanga (Helmholtz2D_model_tf.py)
-            self.use_lr_decay = True
-            self.lr_decay_steps = 1000
-            self.lr_decay_rate = 0.9
-            self.use_input_normalization = True
-            self.use_wang_sampling = True
-            self.batch_size = 128
-            self.track_stiffness = False
 
     def configure(self, dense_list=None, model_with_optimization=None, wang_configuration=None,
-                  optimize_condition_weight=False, use_lr_decay=True,
-                  use_input_normalization=True, use_wang_sampling=True,
-                  batch_size=128, track_stiffness=False):
+                  optimize_condition_weight=False):
         self.dense_list = dense_list if dense_list is not None else self.dense_list
         self.model_with_optimization = model_with_optimization if model_with_optimization is not None \
             else self.model_with_optimization
         self.wang_configuration = wang_configuration
         self.optimize_condition_weight = optimize_condition_weight
-        self.use_lr_decay = use_lr_decay
-        self.use_input_normalization = use_input_normalization
-        self.use_wang_sampling = use_wang_sampling
-        self.batch_size = batch_size
-        self.track_stiffness = track_stiffness
 
     def can_optimize(self):
         return self.model_with_optimization is not None
 
     def get_optimizer(self, learning_rate: float):
-        if self.use_lr_decay:
-            lr_schedule = tensorflow.keras.optimizers.schedules.ExponentialDecay(
-                initial_learning_rate=learning_rate,
-                decay_steps=self.lr_decay_steps,
-                decay_rate=self.lr_decay_rate,
-                staircase=False
-            )
-            return tensorflow.keras.optimizers.Adam(learning_rate=lr_schedule)
         return tensorflow.keras.optimizers.Adam(learning_rate=learning_rate)
