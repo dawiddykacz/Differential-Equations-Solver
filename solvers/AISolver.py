@@ -133,7 +133,7 @@ class AISolver:
             before_loss = current_loss
 
             if model_configuration.optimize_condition_weight or model_configuration.track_stiffness:
-                lambda_max = self.__neural_network.estimate_stiffness(num_iters=3).numpy()
+                lambda_max = self.__neural_network.estimate_stiffness(num_iters=0).numpy()
             else:
                 lambda_max = 0.0
 
