@@ -18,7 +18,7 @@ def configure_solver():
     model_configuration = ModelConfiguration()
     wang_params = WangParams(hidden_dim=50, activation_function='tanh')
     model_configuration.configure(model_with_optimization=None,
-                                  wang_configuration=None,
+                                  wang_configuration=wang_params,
                                   use_lr_decay=True,
                                   use_input_normalization=True,
                                   use_wang_sampling=False,
