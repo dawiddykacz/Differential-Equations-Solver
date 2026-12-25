@@ -26,8 +26,8 @@ class LossSimple(LossWithTrainableVariable):
         zero = tensorflow.zeros_like(x[0], dtype=tensorflow.float64)
         one = tensorflow.ones_like(x[0], dtype=tensorflow.float64)
 
-        w1 = function(zero)
-        w2 = function(one)
+        w1 = function(zero) - zero
+        w2 = function(one) - zero
 
         return tensorflow.concat([w1, w2], axis=0)
 

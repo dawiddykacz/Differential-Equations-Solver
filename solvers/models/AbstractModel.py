@@ -13,28 +13,14 @@ class AbstractModel(tensorflow.keras.Model):
             custom_layers = []
         self.loss_tracker = tensorflow.keras.metrics.Mean(name="loss")
         self.dense_list = tensorflow.keras.Sequential(dense_list)
-        self.out_dense = tensorflow.keras.layers.Dense(
-            units=1,
-            activation='linear',
-            kernel_initializer='glorot_normal',
-            dtype='float64'
-        )
+        self.out_dense = tensorflow.keras.layers.Dense(units=1, activation='linear', dtype='float64')
         self._loss = loss
         self._custom_trainable_variables = trainable_variables
         self.optimizer = optimizer
         self._custom_layers = custom_layers
-        self._input_mu = None
-        self._input_sigma = None
-
-    def set_normalization(self, mu, sigma):
-        self._input_mu = tensorflow.constant(mu, dtype=tensorflow.float64)
-        self._input_sigma = tensorflow.constant(sigma, dtype=tensorflow.float64)
 
     def call(self, inputs):
-        x = inputs
-        if self._input_mu is not None and self._input_sigma is not None:
-            x = (x - self._input_mu) / self._input_sigma
-        x = self.dense_list(x)
+        x = self.dense_list(inputs)
         output = self.out_dense(x)
         return output
 
