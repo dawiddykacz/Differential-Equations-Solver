@@ -16,7 +16,7 @@ class AbstractModel(tensorflow.keras.Model):
         self.out_dense = tensorflow.keras.layers.Dense(
             units=1,
             activation='linear',
-            kernel_initializer='glorot_normal',
+            kernel_initializer='glorot_uniform',
             dtype='float64'
         )
         self._loss = loss

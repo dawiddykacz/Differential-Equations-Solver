@@ -15,22 +15,22 @@ class WangModel(tensorflow.keras.Model):
         self.encoder_U = tensorflow.keras.layers.Dense(
             units=hidden_dim,
             activation=activation,
-            kernel_initializer='glorot_normal',
-            bias_initializer='glorot_normal',
+            kernel_initializer='glorot_uniform',
+            bias_initializer='glorot_uniform',
             dtype='float64'
         )
         self.encoder_V = tensorflow.keras.layers.Dense(
             units=hidden_dim,
             activation=activation,
-            kernel_initializer='glorot_normal',
-            bias_initializer='glorot_normal',
+            kernel_initializer='glorot_uniform',
+            bias_initializer='glorot_uniform',
             dtype='float64'
         )
 
         self.layer_H1 = tensorflow.keras.layers.Dense(
             units=hidden_dim,
             activation=activation,
-            kernel_initializer='glorot_normal',
+            kernel_initializer='glorot_uniform',
             dtype='float64'
         )
 
@@ -39,7 +39,7 @@ class WangModel(tensorflow.keras.Model):
         self.out_dense = tensorflow.keras.layers.Dense(
             units=1,
             activation='linear',
-            kernel_initializer='glorot_normal',
+            kernel_initializer='glorot_uniform',
             dtype='float64'
         )
 

@@ -23,17 +23,17 @@ def configure_solver():
                                   use_input_normalization=True,
                                   use_wang_sampling=False,
                                   batch_size=128,
-                                  track_stiffness=True,
+                                  track_stiffness=False,
                                   dense_list=[
-                                      tensorflow.keras.layers.Dense(units=50, activation='tanh', kernel_initializer='glorot_normal', dtype='float64'),
-                                      tensorflow.keras.layers.Dense(units=50, activation='tanh', kernel_initializer='glorot_normal', dtype='float64'),
-                                      tensorflow.keras.layers.Dense(units=50, activation='tanh', kernel_initializer='glorot_normal', dtype='float64'),
+                                      tensorflow.keras.layers.Dense(units=50, activation='tanh', kernel_initializer='glorot_uniform', dtype='float64'),
+                                      tensorflow.keras.layers.Dense(units=50, activation='tanh', kernel_initializer='glorot_uniform', dtype='float64'),
+                                      tensorflow.keras.layers.Dense(units=50, activation='tanh', kernel_initializer='glorot_uniform', dtype='float64'),
                                   ])
 
 
 def run_all(learning_rate: float):
     set_learning_rate(learning_rate)
-    set_equations_amount(1)
+    set_equations_amount(10)
     task_repository = TasksRepository()
     task_service = TaskService(task_repository)
     weight_plot_service = WeightPlotService(task_service.get_ms())
