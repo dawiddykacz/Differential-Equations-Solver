@@ -47,7 +47,6 @@ class AISolver:
                                              with_optimization=model_configuration.can_optimize(),
                                              wang_params=model_configuration.wang_configuration)
 
-
         self.__trainable_plot = []
 
         for _ in self.__trainable_variables.get_variables():
@@ -109,10 +108,7 @@ class AISolver:
             loss_error = tensorflow.abs((current_loss - before_loss) / (before_loss + 1e-8))
             before_loss = current_loss
 
-            if model_configuration.optimize_condition_weight or model_configuration.track_stiffness:
-                lambda_max = self.__neural_network.estimate_stiffness(num_iters=3).numpy()
-            else:
-                lambda_max = 0.0
+            lambda_max = self.__neural_network.estimate_stiffness(num_iters=3).numpy()
 
             if self.__plots:
                 y = self.__calculate_as_numpy(test_points)
