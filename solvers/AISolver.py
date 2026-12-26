@@ -47,7 +47,6 @@ class AISolver:
                                              with_optimization=model_configuration.can_optimize(),
                                              wang_params=model_configuration.wang_configuration)
 
-
         self.__trainable_plot = []
 
         for _ in self.__trainable_variables.get_variables():
