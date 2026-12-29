@@ -68,6 +68,8 @@ PLOT_GROUPS = {
     "1 przyklad Podejscie_2": ["1.2.a", "1.2.b1", "1.2.b2", "1.2.c", "1.2.d1", "1.2.d2", "1.2.e1", "1.2.e2"],
     "2 przyklad Podejscie_1": ["2.1.a", "2.1.b1", "2.1.b2", "2.1.c", "2.1.d1", "2.1.d2", "2.1.e1", "2.1.e2"],
     "2 przyklad Podejscie_2": ["2.2.a", "2.2.b1", "2.2.b2", "2.2.c", "2.2.d1", "2.2.d2", "2.2.e1", "2.2.e2"],
+    "3 przyklad Podejscie_1": ["3.1.a", "3.1.b1", "3.1.b2", "3.1.c", "3.1.d1", "3.1.d2", "3.1.e1", "3.1.e2"],
+    "3 przyklad Podejscie_2": ["3.2.a", "3.2.b1", "3.2.b2", "3.2.c", "3.2.d1", "3.2.d2", "3.2.e1", "3.2.e2"],
 }
 
 
@@ -271,6 +273,14 @@ def get_mapped_stat_name(stat_name: str):
     return mapping_lower.get(stat_name.lower())
 
 
+# Pomocnicza funkcja do przypisania koloru
+def get_color_kwargs(folder_id: str) -> dict:
+    # Sprawdza, czy nazwa kończy się na ".c" (np. 1.1.c, 2.2.c)
+    if folder_id.endswith(".c"):
+        return {"color": "orange", "zorder": 10}  # zawsze na pomarańczowo i na wierzchu
+    return {}
+
+
 def plot_merged_statistics(data, output_folder, max_zooms=3):
     if not data:
         return
@@ -298,9 +308,10 @@ def plot_merged_statistics(data, output_folder, max_zooms=3):
 
         safe_filename = display_name.replace("/", "_").replace("\\", "_").replace(" ", "_")
 
+        # Pełny układ
         fig, ax = plt.subplots(figsize=(12, 7))
         for folder_id, x, y in plot_lines:
-            ax.plot(x, y, label=folder_id, marker='.', markersize=4)
+            ax.plot(x, y, label=folder_id, marker='.', markersize=4, **get_color_kwargs(folder_id))
 
         ax.set_title(f"{display_name} (Pełny układ)", fontsize=14, pad=15)
         ax.set_xlabel("Oś X", fontsize=12)
@@ -313,6 +324,7 @@ def plot_merged_statistics(data, output_folder, max_zooms=3):
         fig.clf()
         plt.close(fig)
 
+        # Zoomy
         current_start_idx = 0
         total_points = len(plot_lines[0][1])
 
@@ -322,9 +334,11 @@ def plot_merged_statistics(data, output_folder, max_zooms=3):
                 current_y = y[current_start_idx:]
                 elbow_indices.append(find_elbow_index(current_y))
 
-            if not elbow_indices: break
+            if not elbow_indices:
+                break
             avg_elbow_step = int(sum(elbow_indices) / len(elbow_indices))
-            if avg_elbow_step <= 0: break
+            if avg_elbow_step <= 0:
+                break
 
             current_start_idx += avg_elbow_step
             max_allowed_idx = int(total_points * 0.95)
@@ -332,7 +346,14 @@ def plot_merged_statistics(data, output_folder, max_zooms=3):
 
             fig, ax = plt.subplots(figsize=(12, 7))
             for folder_id, x, y in plot_lines:
-                ax.plot(x[current_start_idx:], y[current_start_idx:], label=folder_id, marker='.', markersize=4)
+                ax.plot(
+                    x[current_start_idx:],
+                    y[current_start_idx:],
+                    label=folder_id,
+                    marker='.',
+                    markersize=4,
+                    **get_color_kwargs(folder_id)
+                )
 
             ax.set_title(f"{display_name} (Zoom {zoom_level})", fontsize=14, pad=15)
             ax.set_xlabel("Oś X", fontsize=12)
@@ -363,7 +384,6 @@ def plot_subplots_for_all_groups(data, groups, output_folder, max_zooms=3):
     group_names = list(groups.keys())
     n_groups = len(group_names)
 
-    # Wyliczamy układ siatki (np. 2 kolumny)
     cols = 2
     rows = (n_groups + cols - 1) // cols
 
@@ -374,7 +394,6 @@ def plot_subplots_for_all_groups(data, groups, output_folder, max_zooms=3):
 
         safe_filename = display_name.replace("/", "_").replace("\\", "_").replace(" ", "_")
 
-        # Pobieramy wszystkie linie, by policzyć total_points do zoomów
         all_lines = []
         for folder_id, stats in data.items():
             if stat_name in stats and "x" in stats[stat_name] and "y" in stats[stat_name]:
@@ -386,10 +405,8 @@ def plot_subplots_for_all_groups(data, groups, output_folder, max_zooms=3):
         total_points = len(all_lines[0])
         current_start_idx = 0
 
-        # Pętla generująca główny wykres (zoom 0) oraz kolejne zoomy
         for zoom_level in range(max_zooms + 1):
             fig, axes = plt.subplots(rows, cols, figsize=(14, 5 * rows))
-            # Spłaszczenie tablicy osi dla łatwiejszego iterowania
             axes = axes.flatten() if n_groups > 1 else [axes]
 
             tytul_glowny = f"{display_name}" + (" (Pełny układ)" if zoom_level == 0 else f" (Zoom {zoom_level})")
@@ -405,8 +422,14 @@ def plot_subplots_for_all_groups(data, groups, output_folder, max_zooms=3):
                         x = data[folder_id][stat_name].get("x", [])
                         y = data[folder_id][stat_name].get("y", [])
                         if x and y:
-                            ax.plot(x[current_start_idx:], y[current_start_idx:], label=folder_id, marker='.',
-                                    markersize=4)
+                            ax.plot(
+                                x[current_start_idx:],
+                                y[current_start_idx:],
+                                label=folder_id,
+                                marker='.',
+                                markersize=4,
+                                **get_color_kwargs(folder_id)
+                            )
                             plotted_anything = True
 
                 ax.set_title(group_name, fontsize=12)
@@ -416,7 +439,6 @@ def plot_subplots_for_all_groups(data, groups, output_folder, max_zooms=3):
                 if plotted_anything:
                     ax.legend(fontsize=9, loc='best')
 
-            # Ukrywamy puste podwykresy (jeśli liczba grup jest nieparzysta)
             for idx in range(n_groups, len(axes)):
                 axes[idx].set_visible(False)
 
@@ -425,7 +447,6 @@ def plot_subplots_for_all_groups(data, groups, output_folder, max_zooms=3):
             fig.savefig(os.path.join(output_folder, nazwa_pliku), dpi=150, bbox_inches='tight')
             plt.close(fig)
 
-            # Obliczanie indeksu dla kolejnego zooma
             elbow_indices = [find_elbow_index(y[current_start_idx:]) for y in all_lines]
             if not elbow_indices:
                 break
@@ -444,24 +465,16 @@ def plot_subplots_for_all_groups(data, groups, output_folder, max_zooms=3):
 
 
 def process_all_data(output_folder: str):
-    # Krok 3
+    # Krok 1: Mapowanie i czyszczenie podfolderów
     print("\n--- Mapowanie i czyszczenie podfolderów ---")
     map_and_clean_folders(output_folder)
 
-    # Krok 4
-    print("\n--- Zmiana nazw plików i usuwanie niezmapowanych obrazków ---")
-    for item in os.listdir(output_folder):
-        item_path = os.path.join(output_folder, item)
-        if os.path.isdir(item_path) and item != "wykresy_wynikowe":
-            rename_files_in_folder(item_path)
-
-    # Krok 5
+    # Krok 2: Generowanie wykresów bezpośrednio z plików .yaml (bez kopiowania/zmiany nazw starych obrazków)
     print("\n--- Tworzenie folderów zbiorczych z wykresami z .yaml ---")
     collected_data = dir_data(output_folder)
     print("\nLoaded data")
-    base_output_folder = os.path.join(output_folder, "wykresy_wynikowe")  # Folder wewnątrz "wysylki"
+    base_output_folder = os.path.join(output_folder, "wykresy_wynikowe")
 
-    # Tworzymy folder docelowy dla wykresów w środku `wysylka`
     if os.path.exists(base_output_folder):
         shutil.rmtree(base_output_folder)
     os.makedirs(base_output_folder, exist_ok=True)
@@ -477,7 +490,6 @@ def process_all_data(output_folder: str):
     if collected_data:
         print("Generuję wykresy siatkowe (zbiorcze podział na grupy) ...")
         grid_output_folder = os.path.join(base_output_folder, "Wszystkie_podejscia_Siatka")
-        # Przekazujemy wszystkie dane, słownik PLOT_GROUPS i docelowy folder
         plot_subplots_for_all_groups(collected_data, PLOT_GROUPS, grid_output_folder, max_zooms=20)
 
 
