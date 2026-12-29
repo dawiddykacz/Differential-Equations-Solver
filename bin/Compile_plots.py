@@ -7,6 +7,7 @@ import yaml
 import numpy as np
 import gc
 import matplotlib.pyplot as plt
+from matplotlib.colors import LogNorm
 
 try:
     from yaml import CSafeLoader as SafeLoader
@@ -464,6 +465,203 @@ def plot_subplots_for_all_groups(data, groups, output_folder, max_zooms=3):
         gc.collect()
 
 
+def _format_sci_compact(val: float) -> str:
+    if not np.isfinite(val) or val <= 0:
+        return "0"
+    exp = int(np.floor(np.log10(val)))
+    mant = val / (10 ** exp)
+    return f"{mant:.1f}e{exp:+d}"
+
+
+def _format_ratio(val: float) -> str:
+    if not np.isfinite(val):
+        return "-"
+    if val < 0.1:
+        return f"{val:.2f}×"
+    if val < 100:
+        return f"{val:.1f}×"
+    return f"{val:.0f}×"
+
+
+def plot_mse_quantile_heatmaps(data: dict, output_folder: str, stat_name: str = "Mean square error", tail_fraction: float = 0.5):
+    """Generuje dwie heatmapy diagnostyczne dla MSE:
+    1) heatmap_mse_quantiles.png: min (cały trening), p50, p75, p90, p95 (druga połowa treningu), last (ostatnia epoka).
+    2) heatmap_mse_stability_ratios.png: krotności p75/p50, p90/p50, p95/p50, last/p50 oraz last/min.
+    """
+    if not data:
+        return
+
+    rows = []
+    for folder_id in sorted(data.keys()):
+        stats = data[folder_id]
+        if stat_name not in stats:
+            continue
+        y_raw = stats[stat_name].get("y", [])
+        if not y_raw:
+            continue
+        mse = np.asarray(y_raw, dtype=np.float64)
+        start_idx = min(int(len(mse) * (1.0 - tail_fraction)), max(len(mse) - 1, 0))
+        tail = mse[start_idx:]
+        rows.append((
+            folder_id,
+            float(np.min(mse)),
+            float(np.percentile(tail, 50)),
+            float(np.percentile(tail, 75)),
+            float(np.percentile(tail, 90)),
+            float(np.percentile(tail, 95)),
+            float(mse[-1]),
+            start_idx + 1,
+            len(mse),
+        ))
+
+    if not rows:
+        return
+
+    os.makedirs(output_folder, exist_ok=True)
+    row_labels = [r[0] for r in rows]
+    ep_start = rows[0][7]
+    ep_end = rows[0][8]
+    tail_label = f"ep. {ep_start}–{ep_end}"
+
+    # Linie oddzielające grupy (np. 1.x / 2.x / 3.x)
+    group_boundaries = []
+    prev_group = row_labels[0].split(".")[0]
+    for idx, lbl in enumerate(row_labels[1:], start=1):
+        curr_group = lbl.split(".")[0]
+        if curr_group != prev_group:
+            group_boundaries.append(idx)
+            prev_group = curr_group
+
+    # --- Heatmapa 1: wartości MSE (min, p50, p75, p90, p95, last) ---
+    col_labels = [
+        "MSE min\n(cały trening)",
+        f"MSE p50\n({tail_label})",
+        f"MSE p75\n({tail_label})",
+        f"MSE p90\n({tail_label})",
+        f"MSE p95\n({tail_label})",
+        f"MSE last\n(ep. {ep_end})",
+    ]
+    mat = np.array([[r[1], r[2], r[3], r[4], r[5], r[6]] for r in rows], dtype=np.float64)
+    positive = mat[mat > 0]
+    if positive.size == 0:
+        return
+    vmin = float(np.min(positive))
+    vmax = float(np.max(positive))
+    if vmin == vmax:
+        vmax = vmin * 10.0
+    mat_plot = np.clip(mat, vmin, vmax)
+
+    fig_h = max(4.8, 0.58 * len(row_labels) + 2.0)
+    fig, ax = plt.subplots(figsize=(11.8, fig_h))
+    cmap = plt.get_cmap("viridis_r")
+    im = ax.imshow(mat_plot, aspect="auto", cmap=cmap, norm=LogNorm(vmin=vmin, vmax=vmax))
+
+    ax.set_xticks(np.arange(len(col_labels)))
+    ax.set_xticklabels(col_labels, fontsize=9.8, fontweight="bold")
+    ax.set_yticks(np.arange(len(row_labels)))
+    ax.set_yticklabels(row_labels, fontsize=10.5)
+    ax.set_ylabel("ID Folderu", fontsize=11, fontweight="bold")
+    ax.set_title(f"Podsumowanie metryk MSE — min, p50, p75, p90, p95, last ({tail_label})", fontsize=13, fontweight="bold", pad=14)
+
+    ax.set_xticks(np.arange(-0.5, len(col_labels), 1), minor=True)
+    ax.set_yticks(np.arange(-0.5, len(row_labels), 1), minor=True)
+    ax.grid(which="minor", color="white", linestyle="-", linewidth=1.6)
+    ax.tick_params(which="minor", bottom=False, left=False)
+    for b in group_boundaries:
+        ax.axhline(b - 0.5, color="#1a1a1a", linewidth=2.2)
+
+    log_min, log_max = np.log10(vmin), np.log10(vmax)
+    for i in range(mat.shape[0]):
+        for j in range(mat.shape[1]):
+            val = mat[i, j]
+            frac = (np.log10(max(val, vmin)) - log_min) / (log_max - log_min)
+            txt_color = "#111111" if frac < 0.52 else "white"
+            ax.text(j, i, _format_sci_compact(val), ha="center", va="center",
+                    color=txt_color, fontsize=9.3, fontweight="bold")
+
+    cbar = fig.colorbar(im, ax=ax, pad=0.03)
+    cbar.set_label("MSE (skala logarytmiczna; niżej = lepiej)", fontsize=10.5, fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(os.path.join(output_folder, "heatmap_mse_quantiles.png"), dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+    # --- Heatmapa 2: stabilność / zniekształcenie przez piki ---
+    ratio_cols = ["p75 / p50", "p90 / p50", "p95 / p50", "last / p50", "last / min"]
+    ratio_mat = np.full((len(rows), len(ratio_cols)), np.nan, dtype=np.float64)
+    for i, r in enumerate(rows):
+        _, r_min, p50, p75, p90, p95, last, _, _ = r
+        if p50 > 0:
+            ratio_mat[i, 0] = p75 / p50
+            ratio_mat[i, 1] = p90 / p50
+            ratio_mat[i, 2] = p95 / p50
+            ratio_mat[i, 3] = last / p50
+        if r_min > 0:
+            ratio_mat[i, 4] = last / r_min
+
+    valid_ratios = ratio_mat[np.isfinite(ratio_mat) & (ratio_mat > 0)]
+    if valid_ratios.size > 0:
+        r_vmin = min(0.1, float(np.min(valid_ratios)))
+        r_vmax = max(100.0, min(float(np.max(valid_ratios)), 1000.0))
+        ratio_plot = np.clip(np.where(np.isfinite(ratio_mat) & (ratio_mat > 0), ratio_mat, 1.0), r_vmin, r_vmax)
+
+        fig, ax = plt.subplots(figsize=(10.2, fig_h))
+        cmap_r = plt.get_cmap("magma_r")
+        im_r = ax.imshow(ratio_plot, aspect="auto", cmap=cmap_r, norm=LogNorm(vmin=r_vmin, vmax=r_vmax))
+
+        ax.set_xticks(np.arange(len(ratio_cols)))
+        ax.set_xticklabels(ratio_cols, fontsize=10.5, fontweight="bold")
+        ax.set_yticks(np.arange(len(row_labels)))
+        ax.set_yticklabels(row_labels, fontsize=10.5)
+        ax.set_ylabel("ID Folderu", fontsize=11, fontweight="bold")
+        ax.set_title(f"Stabilność i zniekształcenie przez piki ({tail_label})", fontsize=13, fontweight="bold", pad=14)
+
+        ax.set_xticks(np.arange(-0.5, len(ratio_cols), 1), minor=True)
+        ax.set_yticks(np.arange(-0.5, len(row_labels), 1), minor=True)
+        ax.grid(which="minor", color="white", linestyle="-", linewidth=1.6)
+        ax.tick_params(which="minor", bottom=False, left=False)
+        for b in group_boundaries:
+            ax.axhline(b - 0.5, color="#1a1a1a", linewidth=2.2)
+
+        for i in range(ratio_mat.shape[0]):
+            for j in range(ratio_mat.shape[1]):
+                val = ratio_mat[i, j]
+                txt_color = "#111111" if (not np.isfinite(val) or val < 3.5) else "white"
+                ax.text(j, i, _format_ratio(val), ha="center", va="center",
+                        color=txt_color, fontsize=9.3, fontweight="bold")
+
+        cbar_r = fig.colorbar(im_r, ax=ax, pad=0.03)
+        cbar_r.set_label("Krotność (1× = brak piku; wyżej = większe wahania)", fontsize=10.5, fontweight="bold")
+        fig.tight_layout()
+        fig.savefig(os.path.join(output_folder, "heatmap_mse_stability_ratios.png"), dpi=200, bbox_inches="tight")
+        plt.close(fig)
+
+    # --- Zapis wartości numerycznych do pliku YAML ---
+    summary_dict = {}
+    for r in rows:
+        folder_id, r_min, p50, p75, p90, p95, last, s_ep, e_ep = r
+        summary_dict[folder_id] = {
+            "total_epochs": int(e_ep),
+            "tail_start_epoch": int(s_ep),
+            "mse_min": r_min,
+            "mse_p50": p50,
+            "mse_p75": p75,
+            "mse_p90": p90,
+            "mse_p95": p95,
+            "mse_last": last,
+            "ratio_p75_to_p50": (p75 / p50) if p50 > 0 else None,
+            "ratio_p90_to_p50": (p90 / p50) if p50 > 0 else None,
+            "ratio_p95_to_p50": (p95 / p50) if p50 > 0 else None,
+            "ratio_last_to_p50": (last / p50) if p50 > 0 else None,
+            "ratio_last_to_min": (last / r_min) if r_min > 0 else None,
+        }
+
+    yml_path = os.path.join(output_folder, "mse_quantiles_summary.yml")
+    with open(yml_path, "w", encoding="utf-8") as f:
+        yaml.safe_dump(summary_dict, f, sort_keys=False, allow_unicode=True)
+
+    gc.collect()
+
+
 def process_all_data(output_folder: str):
     # Krok 1: Mapowanie i czyszczenie podfolderów
     print("\n--- Mapowanie i czyszczenie podfolderów ---")
@@ -491,6 +689,10 @@ def process_all_data(output_folder: str):
         print("Generuję wykresy siatkowe (zbiorcze podział na grupy) ...")
         grid_output_folder = os.path.join(base_output_folder, "Wszystkie_podejscia_Siatka")
         plot_subplots_for_all_groups(collected_data, PLOT_GROUPS, grid_output_folder, max_zooms=20)
+
+        print("Generuję heatmapy kwantyli MSE (min, p50, p75, p90, p95, last) ...")
+        heatmap_output_folder = os.path.join(base_output_folder, "Heatmaps_MSE")
+        plot_mse_quantile_heatmaps(collected_data, heatmap_output_folder)
 
 
 if __name__ == "__main__":
